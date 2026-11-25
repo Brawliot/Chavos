@@ -39,7 +39,7 @@ export { visibleProvinces };
 
 export interface NationView extends Pick<
   Nation,
-  'id' | 'name' | 'side' | 'capitals' | 'reputation' | 'expectations' | 'eliminatedAt'
+  'id' | 'name' | 'side' | 'playable' | 'capitals' | 'reputation' | 'expectations' | 'eliminatedAt'
 > {
   /** Solo los propios: recursos, colas (también investigación e inteligencia), balance, etc. */
   resources: Resources | null;
@@ -158,6 +158,7 @@ function nationView(
     id: nation.id,
     name: nation.name,
     side: nation.side,
+    playable: nation.playable,
     capitals: nation.capitals,
     reputation: nation.reputation,
     expectations: nation.expectations,
@@ -311,6 +312,7 @@ export function viewFor(state: GameState, nationId: NationId): GameView {
     diplomacy: {
       relations: state.diplomacy.relations,
       armistices: state.diplomacy.armistices,
+      armisticeEnded: state.diplomacy.armisticeEnded,
       proposals: Object.fromEntries(
         Object.entries(state.diplomacy.proposals).filter(
           ([, proposal]) =>

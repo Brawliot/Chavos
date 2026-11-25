@@ -70,8 +70,8 @@ function validateArmyOrder(
   order: ArmyOrder,
 ): ValidationResult {
   const army = Object.hasOwn(state.armies, order.armyId) ? state.armies[order.armyId] : undefined;
-  if (!army) return fail('Ejército desconocido');
-  if (army.owner !== nationId) return fail('El ejército no es tuyo');
+  // Un ejército ajeno da el mismo error que uno inexistente: no revela qué ids existen.
+  if (!army || army.owner !== nationId) return fail('Ejército desconocido');
   if (army.retreat !== null && order.type !== 'retreat')
     return fail('El ejército está en retirada');
 

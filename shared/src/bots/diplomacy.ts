@@ -1,4 +1,6 @@
+import { DIPLOMACY } from '../data/diplomacy';
 import { RESOURCES } from '../data/rules';
+import { pairKey } from '../relations';
 import type { NationId, Proposal, Resources, Side } from '../types';
 import type { GameView } from '../view';
 import {
@@ -11,6 +13,7 @@ import {
   reserveOf,
   type BotContext,
 } from './context';
+import { isBlocked } from './memory';
 import { coalitionOf, coalitionWeight, nationWeight, type Situation } from './situation';
 
 /**
@@ -44,9 +47,13 @@ function treatyStillValid(view: GameView, proposal: Proposal): boolean {
     case 'peace':
       return atWarIn(view, from, to) || armisticeIn(view, from, to);
     case 'armistice':
-      return atWarIn(view, from, to);
+      return atWarIn(view, from, to) && !armisticeCooling(view, from, to);
     case 'alliance':
-      return relationIn(view, from, to) === 'peace' && !armisticeIn(view, from, to);
+      return (
+        relationIn(view, from, to) === 'peace' &&
+        !armisticeIn(view, from, to) &&
+        compatible(view, from, to)
+      );
   }
 }
 
@@ -61,7 +68,11 @@ function wantsTreaty(ctx: BotContext, situation: Situation, proposal: Proposal):
     case 'armistice':
       return situation.losing || (params.peaceful && !winningAgainst(view, proposal.from));
     case 'alliance':
-      return compatible(view, ctx.me, proposal.from) && ctx.random() < 0.5 + params.allianceChance;
+      return (
+        wantsAllies(ctx, situation) &&
+        compatible(view, ctx.me, proposal.from) &&
+        ctx.random() < 0.5 + params.allianceChance
+      );
   }
 }
 
@@ -97,6 +108,22 @@ function pending(view: GameView, treaty: Proposal['treaty'], a: NationId, b: Nat
   );
 }
 
+/** Hace poco que terminó un armisticio entre las dos (no se puede proponer otro todavía). */
+function armisticeCooling(view: GameView, a: NationId, b: NationId): boolean {
+  const ended = view.diplomacy.armisticeEnded[pairKey(a, b)];
+  return ended !== undefined && view.tick < ended + DIPLOMACY.armisticeCooldownTicks;
+}
+
+/**
+ * Busca (o acepta) alianzas. Un neutral solo si está amenazado: en guerra con alguien o con
+ * ejércitos enemigos cerca.
+ */
+function wantsAllies(ctx: BotContext, situation: Situation): boolean {
+  if (ctx.nation.side !== 'neutral') return true;
+  const atWar = aliveNations(ctx.view).some((n) => atWarIn(ctx.view, ctx.me, n.id));
+  return atWar || situation.threat.size > 0;
+}
+
 /** Pide la paz (o un armisticio) al enemigo más fuerte si va claramente perdiendo. */
 function seekPeace(ctx: BotContext, situation: Situation): void {
   // Una propuesta dura un día: no insiste en cada decisión.
@@ -105,21 +132,25 @@ function seekPeace(ctx: BotContext, situation: Situation): void {
     .filter((n) => atWarIn(ctx.view, ctx.me, n.id))
     .sort((a, b) => nationWeight(ctx.view, b.id) - nationWeight(ctx.view, a.id))[0];
   if (!enemy) return;
-  const treaty = ctx.params.peaceful ? 'peace' : 'armistice';
+  // Tras un armisticio reciente con esa nación, la paz (otro armisticio aún no se puede pedir).
+  const treaty =
+    ctx.params.peaceful || armisticeCooling(ctx.view, ctx.me, enemy.id) ? 'peace' : 'armistice';
   if (pending(ctx.view, treaty, ctx.me, enemy.id)) return;
+  if (isBlocked(ctx.memory, ctx.view, treaty, enemy.id)) return;
   ctx.orders.push({ type: 'proposeTreaty', treaty, target: enemy.id });
 }
 
 /** Propone una alianza a alguien en paz con quien no haya conflicto. */
-function seekAlliance(ctx: BotContext): void {
-  if (ctx.random() >= ctx.params.allianceChance) return;
+function seekAlliance(ctx: BotContext, situation: Situation): void {
+  if (!wantsAllies(ctx, situation) || ctx.random() >= ctx.params.allianceChance) return;
   const candidate = aliveNations(ctx.view).find(
     (n) =>
       n.id !== ctx.me &&
       relationIn(ctx.view, ctx.me, n.id) === 'peace' &&
       !armisticeIn(ctx.view, ctx.me, n.id) &&
       compatible(ctx.view, ctx.me, n.id) &&
-      !pending(ctx.view, 'alliance', ctx.me, n.id),
+      !pending(ctx.view, 'alliance', ctx.me, n.id) &&
+      !isBlocked(ctx.memory, ctx.view, 'alliance', n.id),
   );
   if (candidate)
     ctx.orders.push({ type: 'proposeTreaty', treaty: 'alliance', target: candidate.id });
@@ -145,7 +176,8 @@ function seekSideSwitch(ctx: BotContext, situation: Situation): void {
   const already = Object.values(ctx.view.diplomacy.proposals).some(
     (p) => p.treaty === 'switchSide' && p.from === ctx.me,
   );
-  if (side && !already) ctx.orders.push({ type: 'proposeTreaty', treaty: 'switchSide', side });
+  if (side && !already && !isBlocked(ctx.memory, ctx.view, 'switchSide', side))
+    ctx.orders.push({ type: 'proposeTreaty', treaty: 'switchSide', side });
 }
 
 /** Una nación agresiva y fuerte puede declarar la guerra a un vecino en paz mucho más débil. */
@@ -174,7 +206,7 @@ export function diplomacy(ctx: BotContext, situation: Situation): void {
   respond(ctx, situation);
   if (ctx.relationsChanged) return;
   seekPeace(ctx, situation);
-  seekAlliance(ctx);
+  seekAlliance(ctx, situation);
   seekSideSwitch(ctx, situation);
   seekWar(ctx, situation);
 }

@@ -29,9 +29,11 @@ const startingResources = { money: 1000, food: 800, oil: 400, steel: 600, manpow
  * Cinco naciones:
  * - Aliados: azul (dos capitales, con su parte este separada de la oeste por rojo) y verde.
  * - Eje: rojo y negro.
- * - Neutral: gris. Está en paz con todos: nadie puede cruzar su provincia.
+ * - Neutral: gris. Está en paz con todos: nadie puede cruzar su provincia. No es jugable (IA):
+ *   no cuenta para el mejor jugador ni para el ranking.
  *
  * Azul: columna oeste, llanura-norte y capital-azul-este. Rojo: columna 3, montes-sur e isla.
+ * Azul tiene una guarnición de 3 infanterías en capital-azul-este.
  * llanura-central no tiene dueño. Las capitales de azul y rojo tienen cuartel y fábrica de nivel 1.
  * Logística: infraestructura 3 en las capitales, 2 en puerto-norte, llanura-norte, costa-este y
  * capital-gris, y 1 en el resto. Rojo tiene un depósito (lleno) en bosque-este y puertos de
@@ -79,6 +81,7 @@ export const TEST_SCENARIO: Scenario = {
       id: 'gris',
       name: 'Confederación Gris',
       side: 'neutral',
+      playable: false,
       capitals: ['capital-gris'],
       resources: { ...startingResources },
       techs: [],
@@ -273,6 +276,13 @@ export const TEST_SCENARIO: Scenario = {
       units: ['armor', 'armor', 'infantry'],
     },
     { id: 'azul-3', owner: 'azul', province: 'bosque-sur', units: ['artillery', 'infantry'] },
+    // Guarnición de la capital este, aislada del resto de azul: aguanta un ataque improvisado.
+    {
+      id: 'azul-4',
+      owner: 'azul',
+      province: 'capital-azul-este',
+      units: ['infantry', 'infantry', 'infantry'],
+    },
     {
       id: 'rojo-1',
       owner: 'rojo',

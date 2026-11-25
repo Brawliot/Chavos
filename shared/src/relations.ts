@@ -62,6 +62,35 @@ export function canEnter(state: GameState, nationId: NationId, province: Provinc
   return province.owner === null || relation(state, nationId, province.owner) !== 'peace';
 }
 
+/**
+ * Coalición de una nación: ella y las naciones vivas unidas a ella por una cadena de alianzas.
+ * `without`: nación que no cuenta como eslabón (para ver qué queda unido si se separa).
+ */
+export function coalitionOf(
+  state: GameState,
+  nationId: NationId,
+  without: NationId | null = null,
+): Set<NationId> {
+  const alive = Object.values(state.nations)
+    .filter((n) => n.eliminatedAt === null && n.id !== without)
+    .map((n) => n.id);
+  const group = new Set<NationId>([nationId]);
+  const queue = [nationId];
+  for (let current = queue.shift(); current !== undefined; current = queue.shift()) {
+    for (const other of alive) {
+      if (group.has(other) || !isAllied(state, current, other)) continue;
+      group.add(other);
+      queue.push(other);
+    }
+  }
+  return group;
+}
+
+/** Enemigas: en guerra o en armisticio (que termina en guerra si no firman la paz). */
+export function hostile(state: GameState, a: NationId, b: NationId): boolean {
+  return atWar(state, a, b) || hasArmistice(state, a, b);
+}
+
 /** Hay algún ejército en guerra con `nationId` que combate (los que se retiran no cuentan). */
 export function hasEnemies(state: GameState, armies: Army[], nationId: NationId): boolean {
   return armies.some((army) => army.retreat === null && atWar(state, army.owner, nationId));

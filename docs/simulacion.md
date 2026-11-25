@@ -238,14 +238,14 @@ no afecta a la simulación.
 **Árbol** ([`data/techs.ts`](../shared/src/data/techs.ts)): cada tecnología tiene nombre, rama, coste,
 ticks, tecnologías previas y una lista de efectos.
 
-| Tecnología            | Rama       | Requiere             | Coste                          | Ticks | Efecto                       |
-| --------------------- | ---------- | -------------------- | ------------------------------ | ----- | ---------------------------- |
-| Blindaje mejorado     | militar    | —                    | 150 money · 100 steel          | 48    | blindados +10 % hp           |
-| Artillería de campaña | militar    | —                    | 150 money · 80 steel           | 48    | artillería +10 % daño        |
-| Blindado mejorado     | militar    | Blindaje mejorado    | 250 money · 150 steel · 50 oil | 72    | desbloquea el blindado medio |
-| Producción en cadena  | industrial | —                    | 200 money · 60 steel           | 48    | −10 % coste de reclutar      |
-| Refinado              | industrial | —                    | 150 money · 40 oil             | 48    | +15 % producción de oil      |
-| Fábricas mejoradas    | industrial | Producción en cadena | 220 money · 80 steel           | 60    | +10 % producción de steel    |
+| Tecnología            | Rama       | Requiere             | Coste                 | Ticks | Efecto                       |
+| --------------------- | ---------- | -------------------- | --------------------- | ----- | ---------------------------- |
+| Blindaje mejorado     | militar    | —                    | 150 money · 100 steel | 48    | blindados +10 % hp           |
+| Artillería de campaña | militar    | —                    | 150 money · 80 steel  | 48    | artillería +10 % daño        |
+| Blindado mejorado     | militar    | Blindaje mejorado    | 280 money · 170 steel | 72    | desbloquea el blindado medio |
+| Producción en cadena  | industrial | —                    | 200 money · 60 steel  | 48    | −10 % coste de reclutar      |
+| Refinado              | industrial | —                    | 150 money · 60 steel  | 48    | +15 % producción de oil      |
+| Fábricas mejoradas    | industrial | Producción en cadena | 220 money · 80 steel  | 60    | +10 % producción de steel    |
 
 **Tipos de efecto:** el árbol crece solo con datos.
 
@@ -313,16 +313,27 @@ dos naciones son amigas o enemigas.
 **Tratados** ([`diplomacy.ts`](../shared/src/diplomacy.ts), datos en
 [`data/diplomacy.ts`](../shared/src/data/diplomacy.ts)):
 
-| Tratado      | Requisito               | Efecto                                                                              |
-| ------------ | ----------------------- | ----------------------------------------------------------------------------------- |
-| `peace`      | guerra o armisticio     | paz permanente; los ejércitos en territorio del otro se retiran                     |
-| `armistice`  | guerra                  | paz durante 72 ticks; al terminar vuelven a la guerra salvo que firmen la paz antes |
-| `alliance`   | paz sin armisticio      | alianza                                                                             |
-| `switchSide` | otro bando con miembros | ver abajo                                                                           |
+| Tratado      | Requisito                                             | Efecto                                                                              |
+| ------------ | ----------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `peace`      | guerra o armisticio                                   | paz permanente; los ejércitos en territorio del otro se retiran                     |
+| `armistice`  | guerra, sin espera                                    | paz durante 72 ticks; al terminar vuelven a la guerra salvo que firmen la paz antes |
+| `alliance`   | paz sin armisticio, sin enemigos en la otra coalición | alianza                                                                             |
+| `switchSide` | otro bando con miembros                               | ver abajo                                                                           |
 
 - **Propuestas:** caducan a los 24 ticks. Se rechaza proponer a uno mismo, una propuesta igual ya
   pendiente (en cualquier dirección) y lo que no cumple el requisito. Al aceptar se vuelve a
   comprobar el requisito.
+- **Espera del armisticio:** cuando termina un armisticio (o se rompe), las dos naciones no pueden
+  proponerse otro durante `DIPLOMACY.armisticeCooldownTicks` (72 ticks); la paz, sí.
+  `diplomacy.armisticeEnded` guarda cuándo terminó el último de cada par (público).
+- **Coherencia de alianzas:** ninguna coalición contiene dos naciones enemigas (en guerra o en
+  armisticio).
+  - No se forma una alianza si alguien de la coalición de una es enemigo de alguien de la coalición
+    de la otra (al proponer y al aceptar).
+  - Declarar la guerra rompe tus alianzas con los aliados que siguen unidos al objetivo (evento
+    `allianceBroken` con `reason: 'war'`, −20 de reputación cada una).
+  - Al cambiar de bando, si el nuevo bando está aliado con enemigos de la nación, se rompen esas
+    alianzas (`reason: 'switchSide'`, sin más penalización).
 - **`declareWar`:** inmediata. Si eran aliadas, primero se rompe la alianza; si había armisticio,
   se rompe.
 - **Cambio de bando (`switchSide`):** la propuesta va al bando y cada miembro responde. Si acepta
@@ -434,15 +445,20 @@ igual → 50, el doble → 67, nada → 0.
 - **Por tiempo:** al llegar a `config.maxTick`.
 - **Victoria anticipada:**
   - por capitales: una coalición controla 3 capitales de otras naciones (`ENDGAME.capitalsToWin`);
-  - por alianza total: todas las naciones vivas están aliadas entre sí.
+  - por alianza total: todas las naciones vivas están en una coalición y no hay ninguna guerra.
 - **Coaliciones:** grupos de naciones vivas conectados por alianzas.
 - **Coalición ganadora:** la que consiguió la victoria por capitales; en los demás casos, la de
   mayor puntuación relativa media.
-- **Mejor jugador:** el de mayor puntuación relativa dentro de la coalición ganadora.
+- **Naciones no jugables** (`playable: false` en el escenario; sin indicar, jugable): menores y
+  neutrales que lleva la IA. Cuentan para todas las reglas (también para la coalición ganadora),
+  pero no pueden ser el mejor jugador ni aparecen en el ranking.
+- **Mejor jugador:** la nación jugable de mayor puntuación relativa dentro de la coalición
+  ganadora (null si no tiene ninguna).
 - **Al terminar:**
   - se recalculan los indicadores;
   - se guarda `state.result`: motivo, coaliciones con su puntuación, ganadores, mejor jugador y
-    ranking (vivas por puntuación relativa; después las eliminadas, la última eliminada primero);
+    ranking de jugadores (jugables vivas por puntuación relativa; después las eliminadas, la última
+    eliminada primero);
   - se emite `gameEnded`.
 - **Estado cerrado:** con `result` puesto, `simulate` no avanza y `validateOrder` rechaza todas
   las órdenes.
@@ -623,9 +639,15 @@ Datos en [`data/intel.ts`](../shared/src/data/intel.ts); reglas en
   sin ser descubierto y tener éxito siéndolo.
 - **`stealTech` da la tecnología completa:** no hay progreso parcial de investigación donde sumar
   un porcentaje. Lo compensan el coste, la duración y la baja probabilidad. Elige la primera (en
-  orden de datos) que el objetivo tiene, el espía no, y cuyos requisitos el espía cumple.
-- **`sabotage`:** la provincia debe ser del objetivo y tener edificios; el edificio se elige con el
-  RNG. Un edificio de nivel 1 desaparece.
+  orden de datos) que el objetivo tiene, el espía no, y cuyos requisitos el espía cumple. Se acepta
+  siempre que el objetivo sea válido (el espía no ve sus tecnologías); si al completarse no hay
+  nada que robar, el informe es un fracaso con `findings.nothingFound`.
+- **`sabotage`:** la provincia debe ser del objetivo; el edificio se elige con el RNG y uno de
+  nivel 1 desaparece. No se comprueba al encargarla que tenga edificios (no se ven si no se ve la
+  provincia): si no tiene, el informe lleva `findings.nothingFound`.
+- **Validación sin filtraciones:** `validateOrder` solo usa lo que la nación puede ver. Un ejército
+  ajeno y una propuesta que no le concierne dan el mismo error que uno inexistente
+  (`Ejército desconocido`, `Propuesta desconocida`).
 - **Si te descubren:**
   - evento `spyDiscovered` con el nombre del espía;
   - el espía pierde 10 de reputación;
@@ -644,7 +666,7 @@ Una rejilla de 4×3 provincias, una provincia al sur (`capital-gris`) y una isla
   - aliados: `azul` (con dos capitales; su parte este está separada de la oeste por `rojo`) y
     `verde`;
   - eje: `rojo` y `negro`;
-  - neutral: `gris`, en paz con todos. Está en el camino corto entre `bosque-sur` y `costa-este`,
+  - neutral y no jugable: `gris`, en paz con todos. Está en el camino corto entre `bosque-sur` y `costa-este`,
     así que nadie puede cruzarla.
 - **Sin dueño:** `llanura-central`.
 
@@ -655,8 +677,8 @@ Una rejilla de 4×3 provincias, una provincia al sur (`capital-gris`) y una isla
   ruta marítima de 150 km.
 - **Infraestructura:** 3 en las capitales; 2 en puerto-norte, llanura-norte, costa-este y
   capital-gris; 1 en el resto.
-- **Ejércitos:** tres de azul y tres de rojo; uno de dos infanterías en la capital de verde, de
-  negro y de gris.
+- **Ejércitos:** cuatro de azul (uno, de tres infanterías, de guarnición en capital-azul-este) y
+  tres de rojo; uno de dos infanterías en la capital de verde, de negro y de gris.
 - **Acciones:** un `noop` ya en cola en cada capital.
 - **Tecnología:** azul empieza sin ninguna. Rojo empieza con Producción en cadena e investigando
   Refinado. Ninguna de las dos afecta al combate.
@@ -734,7 +756,7 @@ las órdenes de cada nación se aplican antes de que decida la siguiente.
 
 `npx tsx shared/scripts/fullgame.ts [--seed 1] [--days 60] [--personalities azul=aggressive,...]`
 muestra una partida (resultado, evolución semanal y eventos); con `--games 100`, estadísticas de N
-partidas con personalidades al azar. 100 partidas de 60 días tardan unos 55 s. El coste es el de los
+partidas con personalidades al azar. 100 partidas de 60 días tardan unos 85 s (las partidas duran más desde que no terminan tan pronto). El coste es el de los
 ticks (unos 0,3 ms con muchos ejércitos) y el de copiar cada vista; `playMatch` avanza su propio
 estado con `applyOrders` y `runTick` (sin la copia de `simulate`), y `viewFor` copia solo la vista,
 no el estado entero (el histórico diario de todas las naciones la hacía 5 veces más cara).

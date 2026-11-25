@@ -251,32 +251,46 @@ export const MISSION_EFFECTS: Record<SpyMissionType, MissionEffect> = {
    * progreso por tecnología; en su lugar, la misión es cara, lenta y con poca probabilidad.
    * Solo se roban tecnologías cuyos requisitos ya tienes, para que el árbol siga siendo válido.
    */
+  /**
+   * Se acepta siempre (con un objetivo válido): el espía no ve las tecnologías del objetivo, así
+   * que validarlo revelaría si tiene alguna. Si al completarse no hay nada que robar, el informe
+   * lo dice (nothingFound).
+   */
   stealTech: {
-    validate: (state, spy, target) =>
-      stealableTechs(state, spy, target).length > 0 ? null : 'No tiene tecnología que puedas robar',
+    validate: () => null,
     apply: (state, spy, target, _province, report) => {
       const tech = stealableTechs(state, spy, target)[0];
       if (!tech) {
         report.success = false;
+        report.findings.nothingFound = true;
         return;
       }
       completeTech(state, spy, tech);
       report.findings.tech = tech;
     },
   },
-  /** Baja un nivel un edificio (elegido al azar con el RNG) de la provincia indicada. */
+  /**
+   * Baja un nivel un edificio (elegido al azar con el RNG) de la provincia indicada. No se valida
+   * que tenga edificios (los de una provincia que no se ve son privados): si al completarse no
+   * hay ninguno, el informe lo dice (nothingFound).
+   */
   sabotage: {
     validate: (state, _spy, target, province) => {
       if (typeof province !== 'string' || !Object.hasOwn(state.provinces, province)) {
         return 'Provincia desconocida';
       }
-      const place = getProvince(state, province);
-      if (place.owner !== target) return 'La provincia no es del objetivo';
-      return buildingsOf(place).length > 0 ? null : 'La provincia no tiene edificios';
+      return getProvince(state, province).owner === target
+        ? null
+        : 'La provincia no es del objetivo';
     },
     apply: (state, _spy, target, province, report) => {
       const place = province === undefined ? undefined : state.provinces[province];
       const buildings = place && place.owner === target ? buildingsOf(place) : [];
+      if (place && place.owner === target && buildings.length === 0) {
+        report.success = false;
+        report.findings.nothingFound = true;
+        return;
+      }
       const chosen = buildings[Math.floor(nextRandom(state) * buildings.length)];
       if (!place || !chosen) {
         report.success = false;

@@ -454,7 +454,8 @@ describe('mergeArmies y splitArmy', () => {
     expect(reason(state, split('azul-1', [3]))).toBe('Unidades inválidas');
     expect(reason(state, split('azul-1', [0, 0]))).toBe('Unidades inválidas');
     expect(reason(state, split('azul-1', [0, 1, 2]))).toBe('Debe quedar alguna unidad');
-    expect(reason(state, split('rojo-1', [0]))).toBe('El ejército no es tuyo');
+    // Un ejército ajeno da el mismo error que uno que no existe.
+    expect(reason(state, split('rojo-1', [0]))).toBe('Ejército desconocido');
     province(state, 'capital-azul').combat = { fortune: {} };
     expect(reason(state, split('azul-1', [0]))).toBe('No se puede con combate en la provincia');
   });

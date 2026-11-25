@@ -15,6 +15,7 @@ import type {
   UnitType,
 } from '../types';
 import type { ArmyView, GameView, NationView, ProvinceView } from '../view';
+import type { BotMemory } from './memory';
 import type { BotParams, BudgetShare } from './params';
 
 /**
@@ -49,6 +50,8 @@ export interface BotContext {
    * una, el bot no da más órdenes militares ni diplomáticas en esta decisión.
    */
   relationsChanged: boolean;
+  /** Memoria entre decisiones (propuestas rechazadas). */
+  memory: BotMemory;
 }
 
 /** La nación propia tal como la ve: sus campos privados no son null. */

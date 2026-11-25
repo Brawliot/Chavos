@@ -4,6 +4,7 @@ import { applyOrders, runTick } from '../simulate';
 import type { GameEvent, GameState, NationId, NationOrder, Order, Scenario } from '../types';
 import { viewFor } from '../view';
 import { decide, thinksAt } from './bot';
+import { createMemory, type BotMemory } from './memory';
 import { PERSONALITIES, type BotParams, type Personality } from './params';
 
 export interface MatchSetup {
@@ -53,6 +54,7 @@ export function playMatch(setup: MatchSetup, observer: MatchObserver = {}): Game
   });
   const nations = setup.scenario.nations.map((n) => n.id);
   const params = new Map<NationId, BotParams>();
+  const memories = new Map<NationId, BotMemory>();
   for (const id of nations) {
     const personality = setup.bots[id];
     if (personality) params.set(id, { ...PERSONALITIES[personality], ...setup.overrides });
@@ -65,7 +67,9 @@ export function playMatch(setup: MatchSetup, observer: MatchObserver = {}): Game
       if (!botParams || state.nations[id]?.eliminatedAt !== null) continue;
       if (!thinksAt(state.tick, index, botParams)) continue;
       if (pending.length > 0) advance(state, pending, 0, observer);
-      const orders = decide(viewFor(state, id), botParams, setup.seed);
+      const memory = memories.get(id) ?? createMemory();
+      memories.set(id, memory);
+      const orders = decide(viewFor(state, id), botParams, setup.seed, memory);
       observer.onOrders?.(id, orders, state);
       pending = orders.map((order) => ({ nationId: id, order }));
     }

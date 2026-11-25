@@ -3,6 +3,8 @@ export const DIPLOMACY = {
   proposalTicks: 24,
   /** Duración del armisticio; al terminar vuelven a la guerra salvo que firmen la paz. */
   armisticeTicks: 72,
+  /** Tras terminar un armisticio (o romperlo), ticks sin poder proponer otro a la misma nación. */
+  armisticeCooldownTicks: 72,
   initialReputation: 80,
   maxReputation: 100,
   /** Recuperación de reputación por tick, hasta maxReputation. */

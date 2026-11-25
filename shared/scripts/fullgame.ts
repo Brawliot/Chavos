@@ -29,6 +29,7 @@ const IMPORTANT = new Set<GameEvent['type']>([
   'warDeclared',
   'treatySigned',
   'armisticeEnded',
+  'allianceBroken',
   'sideSwitched',
   'provinceConquered',
   'nationEliminated',
@@ -166,7 +167,12 @@ function playOne(gameSeed: number, personalities: Record<NationId, Personality>)
       },
       onStep: (state, events) => {
         for (const event of events) {
-          if (event.type === 'orderRejected') summary.rejected++;
+          if (event.type === 'orderRejected') {
+            summary.rejected++;
+            console.error(
+              `Orden rechazada (semilla ${gameSeed}, tick ${event.tick}, ${event.nationId}): ${event.reason} ${JSON.stringify(event.order)}`,
+            );
+          }
           if (event.type === 'provinceConquered') summary.conquests++;
           if (event.type === 'combatStarted') summary.combats++;
           if (event.type === 'nationEliminated') summary.eliminations++;
@@ -210,6 +216,8 @@ function describe(event: GameEvent): string {
       return `${day}  ${event.treaty}: ${event.nations.join(' + ')}`;
     case 'armisticeEnded':
       return `${day}  fin del armisticio: ${event.nations.join(' + ')} (vuelven a la guerra)`;
+    case 'allianceBroken':
+      return `${day}  alianza rota (${event.reason}): ${event.nations.join(' + ')}`;
     case 'sideSwitched':
       return `${day}  ${event.nationId} cambia de bando: ${event.from} → ${event.to}`;
     case 'provinceConquered':
@@ -292,7 +300,8 @@ function reportMany(list: GameSummary[], ms: number): void {
       const won = result.winners.includes(nation);
       bump(`nación ${nation}`, won);
       bump(`personalidad ${personality}`, won);
-      bump(`mejor jugador: ${nation}`, result.best === nation);
+      if (game.state.nations[nation]?.playable)
+        bump(`mejor jugador: ${nation}`, result.best === nation);
       bump(`mejor jugador: ${personality}`, result.best === nation);
       const eliminated = game.state.nations[nation]?.eliminatedAt !== null;
       bump(`eliminada: ${nation}`, eliminated);
@@ -323,6 +332,12 @@ function reportMany(list: GameSummary[], ms: number): void {
       `${avg((g) => g.eliminations)} eliminaciones, ${avg((g) => g.important.filter((e) => e.type === 'sideSwitched').length)} cambios de bando, ` +
       `${avg((g) => g.important.filter((e) => e.type === 'warDeclared').length)} declaraciones de guerra, ` +
       `${avg((g) => g.important.filter((e) => e.type === 'treatySigned').length)} tratados`,
+  );
+  console.log(
+    `Sin mejor jugador (gana una coalición sin naciones jugables): ${list.filter((g) => g.state.result?.best === null).length}`,
+  );
+  console.log(
+    `Alianzas rotas por guerra o cambio de bando: ${avg((g) => g.important.filter((e) => e.type === 'allianceBroken').length)} por partida`,
   );
   console.log(`Órdenes rechazadas en total: ${list.reduce((s, g) => s + g.rejected, 0)}`);
 

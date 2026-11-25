@@ -24,9 +24,8 @@ function sabotageValue(province: ProvinceView): number {
 
 /**
  * Inteligencia: de vez en cuando, una misión de espionaje contra el enemigo más fuerte. Sabotaje
- * si ve una provincia suya con edificios; si no, robar sus informes o interceptar sus
- * comunicaciones. No roba tecnología: no sabe qué tecnologías tiene el enemigo (no se ven) y el
- * servidor rechaza la misión si no hay ninguna que robar.
+ * si ve una provincia suya con edificios; si no, robar sus informes, robar tecnología (sin saber
+ * si tiene alguna: no se ve) o interceptar sus comunicaciones.
  */
 export function spy(ctx: BotContext): void {
   if (ctx.random() >= ctx.params.spyChance || !queueHasRoom(ctx, 'intel', 1)) return;
@@ -38,11 +37,14 @@ export function spy(ctx: BotContext): void {
   const sabotage = Object.values(ctx.view.provinces)
     .filter((p) => p.owner === target.id && p.visibility === 'visible' && sabotageValue(p) > 0)
     .sort((a, b) => sabotageValue(b) - sabotageValue(a) || (a.id < b.id ? -1 : 1))[0];
+  const roll = ctx.random();
   const mission: SpyMissionType = sabotage
     ? 'sabotage'
-    : ctx.random() < 0.7
+    : roll < 0.5
       ? 'stealIntel'
-      : 'intercept';
+      : roll < 0.8
+        ? 'stealTech'
+        : 'intercept';
   const cost = SPY_MISSIONS[mission].cost;
   if (!affordable(ctx, 'intel', cost)) return;
   queueOrder(

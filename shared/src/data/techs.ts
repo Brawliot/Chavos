@@ -34,6 +34,7 @@ export interface TechDef {
   effects: TechEffect[];
 }
 
+// Los costes son de money y steel: el petróleo, escaso, queda para los blindados.
 export const TECHS: Record<TechId, TechDef> = {
   // Rama militar: blindaje mejorado → blindado mejorado; artillería de campaña.
   improvedArmor: {
@@ -55,7 +56,7 @@ export const TECHS: Record<TechId, TechDef> = {
   mediumTank: {
     name: 'Blindado mejorado',
     branch: 'military',
-    cost: { money: 250, steel: 150, oil: 50 },
+    cost: { money: 280, steel: 170 },
     ticks: 72,
     requires: ['improvedArmor'],
     effects: [{ type: 'unlockUnit', unit: 'mediumArmor' }],
@@ -72,7 +73,7 @@ export const TECHS: Record<TechId, TechDef> = {
   refining: {
     name: 'Refinado',
     branch: 'industry',
-    cost: { money: 150, oil: 40 },
+    cost: { money: 150, steel: 60 },
     ticks: 48,
     requires: [],
     effects: [{ type: 'production', resource: 'oil', multiplier: 1.15 }],

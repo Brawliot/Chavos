@@ -81,6 +81,8 @@ export interface BotParams {
   disloyalty: number;
   /** Fracción del excedente que envía a un aliado en apuros. */
   aidFraction: number;
+  /** Ticks sin repetir una propuesta a la misma nación después de que la rechace (o caduque). */
+  proposalCooldownTicks: number;
 }
 
 const BASE: BotParams = {
@@ -130,6 +132,7 @@ const BASE: BotParams = {
   warChance: 0,
   disloyalty: 0.01,
   aidFraction: 0.3,
+  proposalCooldownTicks: 72,
 };
 
 export const PERSONALITIES: Record<Personality, BotParams> = {

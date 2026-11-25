@@ -705,6 +705,7 @@ describe('viewFor', () => {
       'azul-1',
       'azul-2',
       'azul-3',
+      'azul-4', // guarnición de capital-azul-este
       'gris-1', // capital-gris, a 60 km de bosque-sur
       'negro-1', // capital-negra, a 100 km de capital-azul-este
       'rojo-2', // bosque-este, a 100 km de llanura-norte

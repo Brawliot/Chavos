@@ -31,7 +31,12 @@ export function createGame(
     provinces: {},
     armies: {},
     nextId: 1,
-    diplomacy: { relations: initialRelations(nations), armistices: {}, proposals: {} },
+    diplomacy: {
+      relations: initialRelations(nations),
+      armistices: {},
+      armisticeEnded: {},
+      proposals: {},
+    },
     config: { maxTick: config.maxTick ?? ENDGAME.defaultMaxTick },
     shipments: [],
     result: null,
@@ -40,6 +45,7 @@ export function createGame(
   for (const nation of nations) {
     state.nations[nation.id] = {
       ...nation,
+      playable: nation.playable ?? true,
       queues: { research: [], intel: [], provinces: {} },
       economy: emptyEconomy(),
       reputation: DIPLOMACY.initialReputation,

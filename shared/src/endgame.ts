@@ -1,6 +1,6 @@
 import { ENDGAME } from './data/scoring';
 import { computeIndicators } from './indicators';
-import { isAllied } from './relations';
+import { atWar, isAllied } from './relations';
 import { createNetworkCache } from './supply';
 import type { GameEvent, GameResult, GameState, NationId } from './types';
 
@@ -69,6 +69,12 @@ export function eliminateNations(state: GameState, events: GameEvent[]): void {
   }
 }
 
+/** Hay alguna guerra activa entre naciones vivas. */
+function anyWar(state: GameState): boolean {
+  const alive = aliveNations(state);
+  return alive.some((a) => alive.some((b) => atWar(state, a, b)));
+}
+
 /** Coalición que controla al menos ENDGAME.capitalsToWin capitales de otras naciones, o null. */
 function capitalVictory(state: GameState, groups: NationId[][]): NationId[] | null {
   for (const group of groups) {
@@ -101,9 +107,10 @@ function buildResult(
   );
   const winners = forcedWinners ?? best?.nations ?? [];
   const byScore = (a: NationId, b: NationId) => relative(b) - relative(a) || (a < b ? -1 : 1);
-  const alive = aliveNations(state).sort(byScore);
+  const playable = (id: NationId) => state.nations[id]?.playable === true;
+  const alive = aliveNations(state).filter(playable).sort(byScore);
   const eliminated = Object.values(state.nations)
-    .filter((nation) => nation.eliminatedAt !== null)
+    .filter((nation) => nation.playable && nation.eliminatedAt !== null)
     .sort((a, b) => (b.eliminatedAt ?? 0) - (a.eliminatedAt ?? 0) || (a.id < b.id ? -1 : 1))
     .map((nation) => nation.id);
   return {
@@ -111,7 +118,7 @@ function buildResult(
     reason,
     coalitions: scored,
     winners,
-    best: [...winners].sort(byScore)[0] ?? null,
+    best: winners.filter(playable).sort(byScore)[0] ?? null,
     ranking: [...alive, ...eliminated].map((nationId) => ({
       nationId,
       relative: relative(nationId),
@@ -123,7 +130,8 @@ function buildResult(
 
 /**
  * 20. Fin de partida: por tiempo (config.maxTick) o por victoria anticipada (una coalición
- * controla ENDGAME.capitalsToWin capitales ajenas, o todas las naciones vivas están aliadas). Al
+ * controla ENDGAME.capitalsToWin capitales ajenas, o todas las naciones vivas están aliadas y no
+ * hay ninguna guerra activa). Al
  * terminar se recalculan los indicadores y se guarda el resultado; la partida queda cerrada.
  *
  * Gana la coalición que consigue la victoria por capitales; en los demás casos, la de mayor
@@ -138,7 +146,7 @@ export function checkGameEnd(state: GameState, events: GameEvent[]): void {
       ? 'time'
       : conquerors
         ? 'capitals'
-        : groups.length <= 1
+        : groups.length <= 1 && !anyWar(state)
           ? 'allAllied'
           : null;
   if (!reason) return;

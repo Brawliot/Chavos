@@ -219,9 +219,19 @@ describe('misiones de espionaje', () => {
     expect(nation(stolen, 'azul').intelReports[0]?.findings.tech).toBe('assemblyLine');
     const failed = runMission('stealTech', false, false).state;
     expect(nation(failed, 'azul').techs).toEqual([]);
-    expect(reason(newGame(), spy('azul', 'stealTech', 'verde'))).toBe(
-      'No tiene tecnología que puedas robar',
-    );
+  });
+
+  it('stealTech se acepta sin mirar las tecnologías del objetivo; si no hay nada, lo informa', () => {
+    // Verde no tiene tecnologías, pero azul no puede saberlo: la orden es válida.
+    expect(viewFor(newGame(), 'azul').nations['verde']?.techs).toBeNull();
+    expect(validateOrder(newGame(), 'azul', spy('azul', 'stealTech', 'verde').order)).toEqual({
+      ok: true,
+    });
+    const done = runMission('stealTech', true, false, { target: 'verde' }).state;
+    const report = nation(done, 'azul').intelReports[0];
+    expect(report?.success).toBe(false);
+    expect(report?.findings).toEqual({ nothingFound: true });
+    expect(nation(done, 'azul').techs).toEqual([]);
   });
 
   it('sabotage: con éxito baja un nivel un edificio de la provincia', () => {
@@ -235,9 +245,9 @@ describe('misiones de espionaje', () => {
     expect(nation(done, 'azul').intelReports[0]?.findings.sabotaged).toBeDefined();
     const failed = runMission('sabotage', false, false, { province: 'capital-roja' }).state;
     expect(total(failed)).toBe(3);
-    expect(reason(newGame(), spy('azul', 'sabotage', 'rojo', 'montes-sur'))).toBe(
-      'La provincia no tiene edificios',
-    );
+    // Sin edificios en montes-sur: se acepta (no se ven) y el informe dice que no había nada.
+    const empty = runMission('sabotage', true, false, { province: 'montes-sur' }).state;
+    expect(nation(empty, 'azul').intelReports[0]?.findings).toEqual({ nothingFound: true });
     expect(reason(newGame(), spy('azul', 'sabotage', 'rojo', 'capital-verde'))).toBe(
       'La provincia no es del objetivo',
     );

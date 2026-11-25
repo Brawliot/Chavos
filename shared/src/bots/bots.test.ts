@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { coalitions } from '../endgame';
+import { atWar } from '../relations';
 import { TEST_SCENARIO } from '../scenarios/test-scenario';
 import type { GameEvent, GameState, NationId, Order } from '../types';
 import { viewFor } from '../view';
@@ -73,6 +75,28 @@ describe('bots', () => {
         expect(types).toContain(type);
       }
       expect(rejected).toEqual([]);
+    },
+  );
+
+  it.each([1, 2, 3, 4])(
+    'invariante: ninguna coalición contiene dos naciones en guerra (semilla %i)',
+    (seed) => {
+      const broken: string[] = [];
+      playMatch(
+        { scenario: TEST_SCENARIO, seed, days: 60, bots: MIXED },
+        {
+          onStep: (state) => {
+            for (const group of coalitions(state)) {
+              for (const a of group) {
+                for (const b of group) {
+                  if (a < b && atWar(state, a, b)) broken.push(`${state.tick}: ${a}-${b}`);
+                }
+              }
+            }
+          },
+        },
+      );
+      expect(broken).toEqual([]);
     },
   );
 

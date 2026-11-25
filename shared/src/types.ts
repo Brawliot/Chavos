@@ -38,6 +38,11 @@ export interface Nation {
   id: NationId;
   name: string;
   side: Side;
+  /**
+   * Jugable (la lleva un jugador). Las no jugables (menores y neutrales, de la IA) no cuentan para
+   * el mejor jugador ni aparecen en el ranking de jugadores; para el resto de reglas, sí.
+   */
+  playable: boolean;
   resources: Resources;
   /** Capitales: todas son fuente de suministro. Si hace falta "la principal", es la primera. */
   capitals: ProvinceId[];
@@ -111,6 +116,11 @@ export interface IntelReport {
     tech?: TechId;
     sabotaged?: { building: BuildingType; level: number };
     proposals?: Proposal[];
+    /**
+     * La misión llegó al objetivo pero no había nada que robar o sabotear (no se puede saber al
+     * encargarla: las tecnologías y edificios ajenos no se ven). Cuenta como fracaso.
+     */
+    nothingFound?: true;
   };
 }
 
@@ -176,10 +186,13 @@ export interface GameResult {
   reason: 'time' | 'capitals' | 'allAllied';
   /** Coaliciones (grupos de naciones vivas conectados por alianzas) y su puntuación relativa media. */
   coalitions: { nations: NationId[]; score: number }[];
-  /** Coalición ganadora y su mejor jugador. */
+  /** Coalición ganadora y su mejor jugador (la nación jugable de más puntuación relativa). */
   winners: NationId[];
   best: NationId | null;
-  /** Naciones vivas por puntuación relativa; después, las eliminadas (la última eliminada antes). */
+  /**
+   * Ranking de jugadores (solo naciones jugables): las vivas por puntuación relativa; después, las
+   * eliminadas (la última eliminada antes).
+   */
   ranking: { nationId: NationId; relative: number; total: number; eliminated: boolean }[];
 }
 
@@ -345,6 +358,8 @@ export interface Diplomacy {
   relations: Record<PairKey, Relation>;
   /** Armisticios en vigor: tick en el que terminan. La relación es 'peace' mientras duran. */
   armistices: Record<PairKey, number>;
+  /** Tick en que terminó (o se rompió) el último armisticio de cada par. */
+  armisticeEnded: Record<PairKey, number>;
   proposals: Record<ProposalId, Proposal>;
 }
 
@@ -471,6 +486,16 @@ export type GameEvent =
   | { type: 'sideSwitched'; tick: number; nationId: NationId; from: Side; to: Side }
   | { type: 'armisticeEnded'; tick: number; nations: NationId[] }
   | {
+      /**
+       * Alianza rota: al declarar la guerra a un aliado de su aliado (`war`) o al cambiar de bando
+       * a uno aliado con sus enemigos (`switchSide`). Pasan a estar en paz.
+       */
+      type: 'allianceBroken';
+      tick: number;
+      nations: NationId[];
+      reason: 'war' | 'switchSide';
+    }
+  | {
       /** Un cambio de relación afectó a su ruta o a la provincia donde está. */
       type: 'armyRerouted';
       tick: number;
@@ -521,10 +546,11 @@ export type GameEvent =
 
 /** Datos de partida. Las conexiones se declaran una vez y createGame las hace simétricas. */
 export interface Scenario {
-  nations: Pick<
+  /** `playable` es opcional: sin indicar, la nación es jugable. */
+  nations: (Pick<
     Nation,
     'id' | 'name' | 'side' | 'capitals' | 'resources' | 'techs' | 'expectations'
-  >[];
+  > & { playable?: boolean })[];
   provinces: Omit<
     Province,
     'neighbors' | 'seaRoutes' | 'depot' | 'combat' | 'capture' | 'stability' | 'support'

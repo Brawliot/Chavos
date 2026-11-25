@@ -271,6 +271,57 @@ describe('tratados', () => {
     expect(relation(state, 'azul', 'gris')).toBe('alliance');
   });
 
+  it('tras un armisticio hay que esperar para proponer otro a la misma nación', () => {
+    const { state: truce } = sign(newGame(), 'armistice', 'azul', 'rojo');
+    const ended = simulate(truce, [], DIPLOMACY.armisticeTicks).state;
+    expect(relation(ended, 'azul', 'rojo')).toBe('war');
+    expect(reason(ended, propose('azul', 'armistice', 'rojo'))).toBe(
+      'Hace poco que terminó vuestro último armisticio',
+    );
+    // La paz sí se puede proponer; y otro armisticio, pasada la espera.
+    expect(validateOrder(ended, 'azul', propose('azul', 'peace', 'rojo').order).ok).toBe(true);
+    const later = simulate(ended, [], DIPLOMACY.armisticeCooldownTicks).state;
+    expect(validateOrder(later, 'azul', propose('azul', 'armistice', 'rojo').order).ok).toBe(true);
+    // Romper un armisticio también cuenta como terminarlo.
+    const broken = simulate(truce, [declareWar('azul', 'rojo')], 0).state;
+    expect(reason(broken, propose('rojo', 'armistice', 'azul'))).toBe(
+      'Hace poco que terminó vuestro último armisticio',
+    );
+  });
+
+  it('no hay alianza si uno es enemigo de un aliado (directo o indirecto) del otro', () => {
+    // gris está en paz con todos, pero rojo está en guerra con azul, aliada de verde.
+    const { state: withGris } = sign(newGame(), 'alliance', 'azul', 'gris');
+    expect(reason(withGris, propose('gris', 'alliance', 'rojo'))).toBe(
+      'Uno de los dos es enemigo de un aliado del otro',
+    );
+    // Tampoco al aceptar: la propuesta se hizo antes de que gris se aliara con azul.
+    const proposed = simulate(newGame(), [propose('rojo', 'alliance', 'gris')], 0);
+    const id = proposalIdOf(proposed.events);
+    const allied = sign(proposed.state, 'alliance', 'azul', 'gris').state;
+    expect(reason(allied, respond('gris', id))).toBe(
+      'La propuesta ya no es válida: Uno de los dos es enemigo de un aliado del otro',
+    );
+  });
+
+  it('declarar la guerra rompe las alianzas con los aliados del objetivo', () => {
+    // azul, verde y gris aliadas entre sí; azul declara la guerra a verde.
+    const start = newGame();
+    setRelation(start, 'gris', 'verde', 'alliance');
+    setRelation(start, 'azul', 'gris', 'alliance');
+    const { state, events } = simulate(start, [declareWar('azul', 'verde')], 0);
+    expect(relation(state, 'azul', 'verde')).toBe('war');
+    // Rompe con verde (el objetivo) y con gris, que sigue aliada con verde.
+    expect(relation(state, 'azul', 'gris')).toBe('peace');
+    expect(events.filter((e) => e.type === 'allianceBroken')).toEqual([
+      { type: 'allianceBroken', tick: 0, nations: ['azul', 'gris'], reason: 'war' },
+    ]);
+    const penalty = DIPLOMACY.reputationPenalty;
+    expect(nation(state, 'azul').reputation).toBe(
+      DIPLOMACY.initialReputation - 2 * penalty.breakAlliance - penalty.declareWarOnPeace,
+    );
+  });
+
   it('cambio de bando por mayoría: alianzas, guerras, retirada, moral y reputación', () => {
     const start = newGame();
     start.armies['negro-2'] = createArmy('negro-2', 'negro', 'costa-este', ['infantry']);
@@ -361,7 +412,9 @@ describe('propuestas y órdenes inválidas', () => {
     expect(reason(proposed.state, propose('rojo', 'peace', 'azul'))).toBe(
       'Ya hay una propuesta igual pendiente',
     );
-    expect(reason(proposed.state, respond('verde', id))).toBe('La propuesta no es para ti');
+    // verde no ve la propuesta: el mismo error que una inexistente. azul la hizo: no es para él.
+    expect(reason(proposed.state, respond('verde', id))).toBe('Propuesta desconocida');
+    expect(reason(proposed.state, respond('azul', id))).toBe('La propuesta no es para ti');
     expect(reason(proposed.state, respond('rojo', 'p999'))).toBe('Propuesta desconocida');
   });
 

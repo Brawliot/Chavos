@@ -347,12 +347,29 @@ describe('fin de partida', () => {
     ]);
     const best = [...result.coalitions].sort((a, b) => b.score - a.score)[0];
     expect(result.winners).toEqual(best?.nations);
-    const winnerScores = result.winners.map((id) => nation(state, id).indicators.relative);
-    expect(nation(state, result.best ?? '').indicators.relative).toBe(Math.max(...winnerScores));
+    // El mejor jugador es la nación jugable de la coalición ganadora con más puntuación relativa;
+    // si en ella no hay ninguna jugable (gris sola), no hay mejor jugador.
+    const playable = result.winners.filter((id) => nation(state, id).playable);
+    const winnerScores = playable.map((id) => nation(state, id).indicators.relative);
+    if (playable.length === 0) expect(result.best).toBeNull();
+    else
+      expect(nation(state, result.best ?? '').indicators.relative).toBe(Math.max(...winnerScores));
     expect(result.ranking.map((r) => r.relative)).toEqual(
       [...result.ranking.map((r) => r.relative)].sort((a, b) => b - a),
     );
     expect(events).toContainEqual({ type: 'gameEnded', tick: 48, result });
+  });
+
+  it('las naciones no jugables no son mejor jugador ni aparecen en el ranking', () => {
+    const state = newGame();
+    expect(nation(state, 'gris').playable).toBe(false);
+    expect(nation(state, 'azul').playable).toBe(true);
+    // gris, aliada de todos: está en la coalición ganadora, pero no puede ser la mejor.
+    for (const other of Object.keys(state.nations)) setRelation(state, 'gris', other, 'alliance');
+    state.config.maxTick = 1;
+    const result = simulate(state, [], 1).state.result;
+    expect(result?.ranking.map((r) => r.nationId)).not.toContain('gris');
+    expect(result?.best).not.toBe('gris');
   });
 
   it('victoria anticipada por capitales: gana la coalición que las controla', () => {
@@ -363,11 +380,13 @@ describe('fin de partida', () => {
     const { state: end } = simulate(state, [], 1);
     expect(end.result?.reason).toBe('capitals');
     expect(end.result?.winners).toEqual(['azul', 'verde']);
-    // negro y gris se quedaron sin provincias: eliminados, al final del ranking.
-    expect(end.result?.ranking.slice(-2).map((r) => [r.nationId, r.eliminated])).toEqual([
-      ['gris', true],
-      ['negro', true],
+    // negro y gris se quedaron sin provincias: negro, eliminado, al final del ranking; gris no es
+    // jugable y no aparece.
+    expect(end.result?.ranking.map((r) => [r.nationId, r.eliminated]).at(-1)).toEqual([
+      'negro',
+      true,
     ]);
+    expect(end.result?.ranking.map((r) => r.nationId)).not.toContain('gris');
     expect(ENDGAME.capitalsToWin).toBe(3);
   });
 
@@ -380,6 +399,21 @@ describe('fin de partida', () => {
     const { state: end } = simulate(state, [], 1);
     expect(end.result?.reason).toBe('allAllied');
     expect(end.result?.winners).toEqual(['azul', 'gris', 'negro', 'rojo', 'verde']);
+  });
+
+  it('no termina por "todos aliados" si queda alguna guerra activa', () => {
+    // Una sola coalición encadenada (azul–gris–rojo) con azul y rojo en guerra: no es el fin.
+    const state = newGame();
+    for (const [a, b] of [
+      ['azul', 'gris'],
+      ['gris', 'rojo'],
+      ['rojo', 'negro'],
+      ['azul', 'verde'],
+    ] as const) {
+      setRelation(state, a, b, 'alliance');
+    }
+    expect(coalitions(state)).toHaveLength(1);
+    expect(simulate(state, [], 1).state.result).toBeNull();
   });
 
   it('tras el fin el estado queda cerrado', () => {

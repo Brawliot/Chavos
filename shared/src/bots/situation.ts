@@ -46,11 +46,20 @@ export function defenseMultiplier(province: ProvinceView): number {
   return 1 / (TERRAIN[province.terrain].damageTaken * fort);
 }
 
-/** Naciones vivas aliadas con `nationId` (incluida ella). */
+/**
+ * Coalición de `nationId`: ella y las naciones vivas unidas por una cadena de alianzas (como
+ * coalitionOf del motor, con lo público de la vista).
+ */
 export function coalitionOf(view: GameView, nationId: NationId): NationId[] {
-  return aliveNations(view)
-    .filter((n) => alliedIn(view, nationId, n.id))
-    .map((n) => n.id);
+  const alive = aliveNations(view).map((n) => n.id);
+  const group = [nationId];
+  for (let i = 0; i < group.length; i++) {
+    const current = group[i] as NationId;
+    for (const other of alive) {
+      if (!group.includes(other) && alliedIn(view, current, other)) group.push(other);
+    }
+  }
+  return group;
 }
 
 /** Peso público de una nación: provincias y puntuación total. */

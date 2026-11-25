@@ -11,6 +11,7 @@ export function expireTreaties(state: GameState, events: GameEvent[]): void {
   for (const [key, endsAt] of Object.entries(diplomacy.armistices)) {
     if (endsAt > state.tick) continue;
     delete diplomacy.armistices[key];
+    diplomacy.armisticeEnded[key] = state.tick;
     const [a, b] = key.split('|');
     if (a === undefined || b === undefined) continue;
     setRelation(state, a, b, 'war');

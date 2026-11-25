@@ -2,7 +2,9 @@ import { DIPLOMACY } from './data/diplomacy';
 import {
   atWar,
   canEnter,
+  coalitionOf,
   hasArmistice,
+  hostile,
   isAllied,
   pairKey,
   relation,
@@ -83,12 +85,56 @@ function treatyBlocker(
       return atWar(state, a, b) || hasArmistice(state, a, b)
         ? null
         : 'Solo se firma la paz con quien está en guerra o en armisticio';
-    case 'armistice':
-      return atWar(state, a, b) ? null : 'Solo hay armisticio entre naciones en guerra';
+    case 'armistice': {
+      if (!atWar(state, a, b)) return 'Solo hay armisticio entre naciones en guerra';
+      const ended = state.diplomacy.armisticeEnded[pairKey(a, b)];
+      return ended !== undefined && state.tick < ended + DIPLOMACY.armisticeCooldownTicks
+        ? 'Hace poco que terminó vuestro último armisticio'
+        : null;
+    }
     case 'alliance':
-      return relation(state, a, b) === 'peace' && !hasArmistice(state, a, b)
-        ? null
-        : 'Solo se alían naciones en paz';
+      if (relation(state, a, b) !== 'peace' || hasArmistice(state, a, b)) {
+        return 'Solo se alían naciones en paz';
+      }
+      return enemiesAcross(state, a, b) ? 'Uno de los dos es enemigo de un aliado del otro' : null;
+  }
+}
+
+/**
+ * Alguien de la coalición de `a` es enemigo (guerra o armisticio) de alguien de la de `b`: aliarse
+ * las uniría en una coalición con enemigos dentro.
+ */
+function enemiesAcross(state: GameState, a: NationId, b: NationId): boolean {
+  const theirs = [...coalitionOf(state, b)];
+  return [...coalitionOf(state, a)].some((x) => theirs.some((y) => hostile(state, x, y)));
+}
+
+/**
+ * Separa a `nationId` de la coalición de su enemigo: rompe sus alianzas con los aliados que siguen
+ * unidos a `enemy` sin pasar por ella (pasan a estar en paz). Así ninguna coalición contiene dos
+ * naciones enemigas.
+ */
+function separateFrom(
+  state: GameState,
+  nationId: NationId,
+  enemy: NationId,
+  reason: 'war' | 'switchSide',
+  events: GameEvent[],
+): void {
+  const nation = getNation(state, nationId);
+  const allies = Object.keys(state.nations)
+    .filter((id) => id !== nationId && isAllied(state, nationId, id))
+    .sort();
+  for (const ally of allies) {
+    if (!coalitionOf(state, ally, nationId).has(enemy)) continue;
+    setRelation(state, nationId, ally, 'peace');
+    if (reason === 'war') penalize(nation, DIPLOMACY.reputationPenalty.breakAlliance);
+    events.push({
+      type: 'allianceBroken',
+      tick: state.tick,
+      nations: [nationId, ally].sort(),
+      reason,
+    });
   }
 }
 
@@ -158,13 +204,20 @@ function validateResponse(
     typeof proposalId === 'string' && Object.hasOwn(state.diplomacy.proposals, proposalId)
       ? state.diplomacy.proposals[proposalId]
       : undefined;
-  if (!proposal) return fail('Propuesta desconocida');
+  // Una propuesta que la nación no ve (ni la hizo ni la recibe) da el mismo error que una
+  // inexistente: no revela las negociaciones ajenas.
+  const receiver =
+    proposal !== undefined &&
+    (proposal.treaty === 'switchSide'
+      ? getNation(state, nationId).side === proposal.side
+      : proposal.to === nationId);
+  if (!proposal || (proposal.from !== nationId && !receiver)) {
+    return fail('Propuesta desconocida');
+  }
   if (typeof accept !== 'boolean') return fail('Respuesta inválida');
 
   if (proposal.treaty === 'switchSide') {
-    if (proposal.from === nationId || getNation(state, nationId).side !== proposal.side) {
-      return fail('La propuesta no es para ti');
-    }
+    if (proposal.from === nationId) return fail('La propuesta no es para ti');
     const answered = proposal.accepted.includes(nationId) || proposal.rejected.includes(nationId);
     return answered ? fail('Ya has respondido') : OK;
   }
@@ -212,12 +265,14 @@ export function applyDiplomacyOrder(
 /**
  * Guerra inmediata. Penaliza la reputación según lo que se rompe: un armisticio
  * (breakArmistice), una alianza (breakAlliance + declareWarOnPeace) o una paz (declareWarOnPeace).
+ * Además rompe sus alianzas con los aliados del objetivo (breakAlliance por cada una).
  */
 function declareWar(state: GameState, by: NationId, target: NationId, events: GameEvent[]): void {
   const nation = getNation(state, by);
   const penalty = DIPLOMACY.reputationPenalty;
   if (hasArmistice(state, by, target)) {
     delete state.diplomacy.armistices[pairKey(by, target)];
+    state.diplomacy.armisticeEnded[pairKey(by, target)] = state.tick;
     penalize(nation, penalty.breakArmistice);
   } else if (isAllied(state, by, target)) {
     penalize(nation, penalty.breakAlliance + penalty.declareWarOnPeace);
@@ -226,6 +281,7 @@ function declareWar(state: GameState, by: NationId, target: NationId, events: Ga
   }
   setRelation(state, by, target, 'war');
   events.push({ type: 'warDeclared', tick: state.tick, by, target });
+  separateFrom(state, by, target, 'war', events);
   reviewRoutes(state, events);
 }
 
@@ -307,6 +363,12 @@ function switchSide(state: GameState, nationId: NationId, side: Side, events: Ga
   nation.side = side;
   penalize(nation, DIPLOMACY.reputationPenalty.switchSide);
   events.push({ type: 'sideSwitched', tick: state.tick, nationId, from, to: side });
+  // Si su nuevo bando está aliado con alguno de sus enemigos, se separa de ellos.
+  for (const other of Object.keys(state.nations).sort()) {
+    if (hostile(state, nationId, other) && coalitionOf(state, nationId).has(other)) {
+      separateFrom(state, nationId, other, 'switchSide', events);
+    }
+  }
 
   for (const army of Object.values(state.armies)) {
     if (army.owner !== nationId) continue;
