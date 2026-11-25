@@ -21,59 +21,66 @@ export interface MatchSetup {
 export interface MatchObserver {
   /** Tras decidir una nación, con sus órdenes (antes de aplicarlas). */
   onOrders?(nationId: NationId, orders: Order[], state: GameState): void;
-  /** Tras cada avance de la partida, con su estado y sus eventos. */
+  /** Tras cada tick, con el estado y los eventos del tick. */
   onStep?(state: GameState, events: GameEvent[]): void;
 }
 
-/**
- * Aplica las órdenes y avanza `ticks` ticks, como simulate pero sobre el propio estado de la
- * partida (sin copiarlo: aquí nadie más lo usa, y la copia era la mitad del coste).
- */
-function advance(
-  state: GameState,
-  orders: NationOrder[],
-  ticks: number,
-  observer: MatchObserver,
-): void {
-  const events: GameEvent[] = [];
-  if (state.result === null) applyOrders(state, orders, events);
-  for (let i = 0; i < ticks && state.result === null; i++) runTick(state, events);
-  observer.onStep?.(state, events);
+/** Bots de una partida: personalidad y memoria de cada nación que lleva un bot. */
+export type BotRoster = Partial<Record<NationId, { personality: Personality; memory: BotMemory }>>;
+
+export function createRoster(bots: Partial<Record<NationId, Personality>>): BotRoster {
+  const roster: BotRoster = {};
+  for (const [id, personality] of Object.entries(bots)) {
+    if (personality) roster[id] = { personality, memory: createMemory() };
+  }
+  return roster;
 }
 
 /**
- * Juega una partida completa con bots hasta el final (por tiempo o victoria anticipada).
- *
- * Cada bot recibe solo `viewFor` de su nación (una copia: nunca el estado). Las órdenes de cada nación se aplican antes de
- * que decida la siguiente, como llegarían al servidor una detrás de otra: así cada bot ve el
- * estado real en el momento en que decide.
+ * Juega un tick sobre `state` (que se modifica): primero se aplican `orders` (las de los
+ * jugadores, en el orden en que llegaron), después decide cada bot al que le toque pensar en
+ * este tick, con su viewFor, y sus órdenes se aplican antes de que decida el siguiente (como
+ * llegarían al servidor una detrás de otra). Por último avanza el tick. Devuelve los eventos.
+ * La memoria de los bots del `roster` se actualiza.
+ */
+export function playTick(
+  state: GameState,
+  roster: BotRoster,
+  orders: NationOrder[],
+  seed: number,
+  observer: Pick<MatchObserver, 'onOrders'> = {},
+  overrides: Partial<BotParams> = {},
+): GameEvent[] {
+  const events: GameEvent[] = [];
+  if (state.result !== null) return events;
+  let pending = orders;
+  for (const [index, id] of Object.keys(state.nations).entries()) {
+    const seat = roster[id];
+    if (!seat || state.nations[id]?.eliminatedAt !== null) continue;
+    const params = { ...PERSONALITIES[seat.personality], ...overrides };
+    if (!thinksAt(state.tick, index, params)) continue;
+    applyOrders(state, pending, events);
+    const decided = decide(viewFor(state, id), params, seed, seat.memory);
+    observer.onOrders?.(id, decided, state);
+    pending = decided.map((order) => ({ nationId: id, order }));
+  }
+  applyOrders(state, pending, events);
+  if (state.result === null) runTick(state, events);
+  return events;
+}
+
+/**
+ * Juega una partida completa con bots hasta el final (por tiempo o victoria anticipada), tick a
+ * tick con playTick. Cada bot recibe solo `viewFor` de su nación (una copia: nunca el estado).
  */
 export function playMatch(setup: MatchSetup, observer: MatchObserver = {}): GameState {
   const state = createGame(setup.scenario, setup.seed, {
     maxTick: setup.days * SCORING.ticksPerDay,
   });
-  const nations = setup.scenario.nations.map((n) => n.id);
-  const params = new Map<NationId, BotParams>();
-  const memories = new Map<NationId, BotMemory>();
-  for (const id of nations) {
-    const personality = setup.bots[id];
-    if (personality) params.set(id, { ...PERSONALITIES[personality], ...setup.overrides });
-  }
-
+  const roster = createRoster(setup.bots);
   while (state.result === null) {
-    let pending: NationOrder[] = [];
-    for (const [index, id] of nations.entries()) {
-      const botParams = params.get(id);
-      if (!botParams || state.nations[id]?.eliminatedAt !== null) continue;
-      if (!thinksAt(state.tick, index, botParams)) continue;
-      if (pending.length > 0) advance(state, pending, 0, observer);
-      const memory = memories.get(id) ?? createMemory();
-      memories.set(id, memory);
-      const orders = decide(viewFor(state, id), botParams, setup.seed, memory);
-      observer.onOrders?.(id, orders, state);
-      pending = orders.map((order) => ({ nationId: id, order }));
-    }
-    advance(state, pending, 1, observer);
+    const events = playTick(state, roster, [], setup.seed, observer, setup.overrides);
+    observer.onStep?.(state, events);
   }
   return state;
 }

@@ -761,6 +761,21 @@ ticks (unos 0,3 ms con muchos ejércitos) y el de copiar cada vista; `playMatch`
 estado con `applyOrders` y `runTick` (sin la copia de `simulate`), y `viewFor` copia solo la vista,
 no el estado entero (el histórico diario de todas las naciones la hacía 5 veces más cara).
 
+## Eventos por nación
+
+`eventsFor(state, nationId, events)` ([`events.ts`](../shared/src/events.ts)) devuelve los eventos
+que la nación puede conocer, con una lista de lo permitido por tipo (un tipo nuevo no compila sin su
+regla), con la misma frontera que `viewFor` y lo que ve en `state` (el estado tras el avance):
+
+- privados (órdenes rechazadas, acciones, investigación, informes): solo los suyos;
+- ejércitos: los suyos y los de sus aliados, y los que ocurren donde ve; suministro y desvíos de
+  ruta, solo suyos y de aliados;
+- construcción, infraestructura y reclutamiento: los suyos y los de provincias que ve;
+- combates: donde ve o si combate un amigo;
+- propuestas (también rechazadas y caducadas, que llevan la propuesta): como en `viewFor`;
+- ayuda: emisor y receptor; espionaje descubierto: espía y objetivo;
+- públicos: guerras, tratados, cambios de bando, alianzas rotas, conquistas, eliminaciones y fin.
+
 ## Pendiente
 
 - **Infantería + artillería:** es demasiado fuerte fuera de la llanura (40 de 40 contra la

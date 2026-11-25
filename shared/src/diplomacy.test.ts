@@ -372,11 +372,13 @@ describe('propuestas y órdenes inválidas', () => {
     const proposed = simulate(newGame(), [propose('azul', 'peace', 'rojo')], 0);
     const id = proposalIdOf(proposed.events);
     const later = simulate(proposed.state, [], DIPLOMACY.proposalTicks);
-    expect(later.events).toContainEqual({
-      type: 'proposalExpired',
-      tick: DIPLOMACY.proposalTicks,
-      proposalId: id,
-    });
+    expect(later.events).toContainEqual(
+      expect.objectContaining({
+        type: 'proposalExpired',
+        tick: DIPLOMACY.proposalTicks,
+        proposalId: id,
+      }),
+    );
     expect(reason(later.state, respond('rojo', id))).toBe('Propuesta desconocida');
   });
 

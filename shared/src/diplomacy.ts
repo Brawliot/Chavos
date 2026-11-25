@@ -303,13 +303,13 @@ function respond(
       switchSide(state, proposal.from, proposal.side, events);
     } else if (rejected * 2 >= members.length) {
       delete state.diplomacy.proposals[proposal.id];
-      events.push({ type: 'treatyRejected', tick: state.tick, proposalId: proposal.id });
+      events.push({ type: 'treatyRejected', tick: state.tick, proposalId: proposal.id, proposal });
     }
     return;
   }
   delete state.diplomacy.proposals[proposal.id];
   if (!accept) {
-    events.push({ type: 'treatyRejected', tick: state.tick, proposalId: proposal.id });
+    events.push({ type: 'treatyRejected', tick: state.tick, proposalId: proposal.id, proposal });
     return;
   }
   signTreaty(state, proposal.treaty, proposal.from, proposal.to, events);

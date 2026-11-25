@@ -23,7 +23,7 @@ export { TECHS, type TechDef, type TechEffect, type UnitStat } from './data/tech
 export { BUILDINGS, type BuildingDef, type BuildingLevel } from './data/buildings';
 export { buildingCost, productionMultiplier, techsOf, unitCost, unitStats } from './techs';
 export { createArmy, createGame } from './game';
-export { simulate } from './simulate';
+export { applyOrders, runTick, simulate } from './simulate';
 export { validateOrder } from './orders';
 export { findRoute } from './route';
 export { atWar, canEnter, isAllied, pairKey, relation } from './relations';
@@ -58,6 +58,11 @@ export {
   decide,
   thinksAt,
   playMatch,
+  playTick,
+  createRoster,
+  createMemory,
+  type BotRoster,
+  type BotMemory,
   PERSONALITIES,
   type BotParams,
   type BudgetShare,
@@ -65,3 +70,4 @@ export {
   type MatchSetup,
   type Personality,
 } from './bots';
+export { eventsFor } from './events';

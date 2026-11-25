@@ -20,7 +20,7 @@ export function expireTreaties(state: GameState, events: GameEvent[]): void {
   for (const proposal of Object.values(diplomacy.proposals)) {
     if (proposal.expiresAt > state.tick) continue;
     delete diplomacy.proposals[proposal.id];
-    events.push({ type: 'proposalExpired', tick: state.tick, proposalId: proposal.id });
+    events.push({ type: 'proposalExpired', tick: state.tick, proposalId: proposal.id, proposal });
   }
 }
 

@@ -1,13 +1,21 @@
-import Fastify from 'fastify';
-import websocket from '@fastify/websocket';
-import { GAME_NAME } from '@juego/shared';
+import { buildServer } from './app';
+import { loadConfig } from './config';
+import { createPool, migrate } from './db';
 
-const port = Number(process.env.PORT ?? 3000);
+const config = loadConfig();
+const pool = createPool(config.DATABASE_URL);
+await migrate(pool);
+const server = await buildServer(config, pool);
 
-const app = Fastify({ logger: true });
-await app.register(websocket);
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+  process.once(signal, () => {
+    server.app.log.info(`${signal}: cerrando`);
+    void server
+      .close()
+      .then(() => pool.end())
+      .then(() => process.exit(0));
+  });
+}
 
-app.get('/health', async () => ({ ok: true }));
-
-await app.listen({ port, host: '0.0.0.0' });
-app.log.info(`${GAME_NAME} server listo`);
+await server.app.listen({ port: config.PORT, host: config.HOST });
+server.startLoop();

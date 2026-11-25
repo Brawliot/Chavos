@@ -13,8 +13,11 @@ Requisitos: Node.js 22+ y Docker.
 ```sh
 npm install
 docker compose up -d   # PostgreSQL 16 en localhost:5432 (usuario/contraseña/bd: juego)
-npm run dev            # servidor en :3000 y cliente en :5173
+npm run dev            # servidor en :3000 (aplica las migraciones al arrancar) y cliente en :5173
 ```
+
+`npm test` necesita el PostgreSQL del docker-compose: los tests del servidor usan la base
+`juego_test` (la crean si no existe). Servidor: [docs/servidor.md](docs/servidor.md).
 
 ## Scripts
 

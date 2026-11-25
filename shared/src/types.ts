@@ -482,7 +482,13 @@ export type GameEvent =
   | { type: 'warDeclared'; tick: number; by: NationId; target: NationId }
   | { type: 'treatyProposed'; tick: number; proposal: Proposal }
   | { type: 'treatySigned'; tick: number; treaty: Treaty; nations: NationId[] }
-  | { type: 'treatyRejected' | 'proposalExpired'; tick: number; proposalId: ProposalId }
+  | {
+      type: 'treatyRejected' | 'proposalExpired';
+      tick: number;
+      proposalId: ProposalId;
+      /** La propuesta (ya borrada del estado): sirve para saber a quién incumbe el evento. */
+      proposal: Proposal;
+    }
   | { type: 'sideSwitched'; tick: number; nationId: NationId; from: Side; to: Side }
   | { type: 'armisticeEnded'; tick: number; nations: NationId[] }
   | {

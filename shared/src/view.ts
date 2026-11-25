@@ -140,7 +140,7 @@ export interface GameView {
 }
 
 /** La nación propone, recibe la propuesta o es miembro del bando al que alguien quiere pasarse. */
-function isInvolved(state: GameState, nationId: NationId, proposal: Proposal): boolean {
+export function isInvolved(state: GameState, nationId: NationId, proposal: Proposal): boolean {
   if (proposal.from === nationId) return true;
   return proposal.treaty === 'switchSide'
     ? state.nations[nationId]?.side === proposal.side
@@ -272,6 +272,33 @@ function armiesView(
   return armies;
 }
 
+/** Provincias que la nación ve ahora: a simple vista, por sus aliados o por reconocimiento. */
+export function seenProvinces(state: GameState, nationId: NationId): Set<ProvinceId> {
+  const seen = visibleProvinces(state, nationId);
+  for (const id of reconnoitredProvinces(state, nationId)) seen.add(id);
+  return seen;
+}
+
+/** Naciones cuyas propuestas ve por una interceptación vigente. */
+export function interceptedNations(state: GameState, nationId: NationId): Set<NationId> {
+  return new Set(
+    activeReports(state, nationId, 'intercept').flatMap((r) => (r.target ? [r.target] : [])),
+  );
+}
+
+/** La nación puede ver la propuesta: le incumbe o incumbe a alguien a quien intercepta. */
+export function proposalVisibleTo(
+  state: GameState,
+  nationId: NationId,
+  proposal: Proposal,
+  intercepted: Set<NationId> = interceptedNations(state, nationId),
+): boolean {
+  return (
+    isInvolved(state, nationId, proposal) ||
+    [...intercepted].some((target) => isInvolved(state, target, proposal))
+  );
+}
+
 /**
  * Estado filtrado para enviar a una nación: lo que ve ahora, lo último que recuerda (con su
  * tick), el detalle solo donde corresponde (propios, aliados, reconocimiento) y lo revelado por
@@ -281,14 +308,11 @@ export function viewFor(state: GameState, nationId: NationId): GameView {
   const viewer = state.nations[nationId];
   if (!viewer) throw new Error(`Nación desconocida: ${nationId}`);
   const detailed = reconnoitredProvinces(state, nationId);
-  const seen = visibleProvinces(state, nationId);
-  for (const id of detailed) seen.add(id);
+  const seen = seenProvinces(state, nationId);
   const stolen = new Set(
     activeReports(state, nationId, 'stealIntel').flatMap((r) => (r.target ? [r.target] : [])),
   );
-  const intercepted = new Set(
-    activeReports(state, nationId, 'intercept').flatMap((r) => (r.target ? [r.target] : [])),
-  );
+  const intercepted = interceptedNations(state, nationId);
 
   const nations: Record<NationId, NationView> = {};
   for (const nation of Object.values(state.nations)) {
@@ -314,10 +338,8 @@ export function viewFor(state: GameState, nationId: NationId): GameView {
       armistices: state.diplomacy.armistices,
       armisticeEnded: state.diplomacy.armisticeEnded,
       proposals: Object.fromEntries(
-        Object.entries(state.diplomacy.proposals).filter(
-          ([, proposal]) =>
-            isInvolved(state, nationId, proposal) ||
-            [...intercepted].some((target) => isInvolved(state, target, proposal)),
+        Object.entries(state.diplomacy.proposals).filter(([, proposal]) =>
+          proposalVisibleTo(state, nationId, proposal, intercepted),
         ),
       ),
     },
