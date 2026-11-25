@@ -1,4 +1,5 @@
 import { queueAction, validateQueueAction } from './actions/queues';
+import { canonicalize } from './canonical';
 import { createArmy } from './armies';
 import { DIPLOMACY } from './data/diplomacy';
 import { initialRelations } from './diplomacy';
@@ -93,6 +94,7 @@ export function createGame(
     if (!result.ok) throw new Error(`Acción inicial inválida (${nationId}): ${result.reason}`);
     queueAction(state, nationId, order, false);
   }
+  canonicalize(state);
   // Referencias iniciales e indicadores del día 0.
   for (const nation of Object.values(state.nations)) {
     nation.baseline = computeBaseline(state, nation);

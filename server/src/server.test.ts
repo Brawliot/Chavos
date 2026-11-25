@@ -11,15 +11,20 @@ import {
 import pg from 'pg';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { advanceDueGames, advanceGame } from './advance';
-import { buildServer, type Server } from './app';
-import { loadConfig } from './config';
+import { buildServer, LIMITS, type Server, type ServerOptions } from './app';
+import { loadConfig, type Config } from './config';
 import { createPool, migrate, type Pool } from './db';
 import { botsFor, msPerTick, playersOf, type GameRow } from './games';
 import type { ServerMessage } from './hub';
 
 const TEST_URL =
   process.env['TEST_DATABASE_URL'] ?? 'postgres://juego:juego@localhost:5432/juego_test';
-const config = { ...loadConfig({}), LOG_LEVEL: 'silent' as const, TICKS_PER_BATCH: 24 };
+const config: Config = {
+  ...loadConfig({}),
+  LOG_LEVEL: 'silent',
+  TICKS_PER_BATCH: 24,
+  RATE_LIMIT_MAX: 100_000,
+};
 
 let pool: Pool;
 let server: Server;
@@ -46,6 +51,16 @@ beforeEach(async () => {
   server = await buildServer(config, pool);
   await server.app.ready();
 });
+
+/** Cierra el servidor y arranca otro con otra configuración. */
+async function restart(
+  overrides: Partial<Config> = {},
+  options: ServerOptions = {},
+): Promise<void> {
+  await server.close();
+  server = await buildServer({ ...config, ...overrides }, pool, options);
+  await server.app.ready();
+}
 
 afterEach(async () => {
   await server.close();
@@ -345,6 +360,46 @@ describe('servidor', () => {
     const game = await gameRow(gameId);
     expect(game.tick).toBe(10);
     expect(game.state.tick).toBe(10);
+  });
+
+  it('el token no aparece nunca en los logs (ni en la URL del WebSocket ni en cabeceras)', async () => {
+    const lines: string[] = [];
+    await restart({ LOG_LEVEL: 'info' }, { logStream: { write: (line) => lines.push(line) } });
+    const { azul, gameId } = await twoPlayers();
+    await api('GET', `/games/${gameId}/state`, azul);
+    await order(azul, gameId, { type: 'move', armyId: 'azul-1', to: 'isla' });
+    const messages = await socket(azul, gameId);
+    await until(() => messages.length > 0);
+    // Una conexión rechazada también se registra.
+    await expect(server.app.injectWS(`/games/${gameId}/ws?token=${azul}x`)).rejects.toThrow();
+    const log = lines.join('');
+    expect(log).toContain('/ws?token=[oculto]');
+    expect(log).toContain(`/games/${gameId}/state`);
+    expect(log).not.toContain(azul);
+    expect(log).not.toContain('Bearer');
+  });
+
+  it('protecciones: tamaño del cuerpo, peticiones por token y longitud de nombres y mensajes', async () => {
+    await restart({ RATE_LIMIT_MAX: 5, BODY_LIMIT_BYTES: 2048 });
+    const big = await api('POST', '/players', undefined, { name: 'x'.repeat(4000) });
+    expect(big.status).toBe(413);
+    const long = await api('POST', '/players', undefined, { name: 'x'.repeat(LIMITS.name + 1) });
+    expect(long.status).toBe(400);
+
+    const a = await newPlayer('Ana');
+    const b = await newPlayer('Bea');
+    const statuses: number[] = [];
+    for (let i = 0; i < 6; i++) statuses.push((await api('GET', '/games', a)).status);
+    expect(statuses).toEqual([200, 200, 200, 200, 200, 429]);
+    const limited = await api('GET', '/games', a);
+    expect(limited.body['error']).toMatch(/^Demasiadas peticiones/);
+    // El límite es por token: otro jugador sigue pudiendo.
+    expect((await api('GET', '/games', b)).status).toBe(200);
+
+    await restart();
+    const { azul, gameId } = await twoPlayers();
+    const text = 'x'.repeat(LIMITS.message + 1);
+    expect((await api('POST', `/games/${gameId}/messages`, azul, { text })).status).toBe(400);
   });
 
   it('una partida que termina pasa a finished, avisa a todos y rechaza órdenes', async () => {

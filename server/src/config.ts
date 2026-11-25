@@ -10,6 +10,15 @@ const Env = z.object({
   LOOP_INTERVAL_MS: z.coerce.number().int().positive().default(2000),
   /** Ticks como mucho por transacción al avanzar (los atrasos se recuperan por lotes). */
   TICKS_PER_BATCH: z.coerce.number().int().positive().default(24),
+  /** Tamaño máximo del cuerpo de una petición. */
+  BODY_LIMIT_BYTES: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(64 * 1024),
+  /** Peticiones como mucho por token (o por IP, sin token) en cada ventana. */
+  RATE_LIMIT_MAX: z.coerce.number().int().positive().default(600),
+  RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60_000),
 });
 
 export type Config = z.infer<typeof Env>;

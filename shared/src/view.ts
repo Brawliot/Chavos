@@ -1,3 +1,4 @@
+import { sortedRecord, valuesById } from './canonical';
 import { activeReports, armyDetail, armySize, mainUnitType, reconnoitredProvinces } from './intel';
 import { isAllied } from './relations';
 import { depotData, supplyNetworkOf } from './supply';
@@ -164,7 +165,7 @@ function nationView(
     expectations: nation.expectations,
     eliminatedAt: nation.eliminatedAt,
     resources: own ? nation.resources : null,
-    queues: own ? nation.queues : null,
+    queues: own ? { ...nation.queues, provinces: sortedRecord(nation.queues.provinces) } : null,
     economy: own ? nation.economy : null,
     techs: own ? nation.techs : null,
     indicators: own || stolen.has(nation.id) ? nation.indicators : null,
@@ -202,7 +203,11 @@ function provinceView(
     seaRoutes: province.seaRoutes,
     visibility: visible ? 'visible' : remembered ? 'lastKnown' : 'unknown',
     seenAt: visible ? state.tick : (remembered?.tick ?? null),
-    buildings: visible ? province.buildings : (remembered?.buildings ?? null),
+    buildings: visible
+      ? sortedRecord(province.buildings)
+      : remembered
+        ? sortedRecord(remembered.buildings)
+        : null,
     infrastructure: visible ? province.infrastructure : null,
     combat:
       visible && province.combat ? { nations: Object.keys(province.combat.fortune).sort() } : null,
@@ -215,12 +220,13 @@ function provinceView(
 function supplyView(state: GameState, nationId: NationId): SupplyView {
   const network = supplyNetworkOf(state, nationId);
   const provinces: SupplyView['provinces'] = {};
-  for (const [id, node] of Object.entries(network.nodes)) {
+  for (const id of Object.keys(network.nodes).sort()) {
+    const node = network.nodes[id];
     if (node)
       provinces[id] = { source: node.source, cost: node.cost, capacity: network.capacity[id] ?? 0 };
   }
   const depots: SupplyView['depots'] = {};
-  for (const province of Object.values(state.provinces)) {
+  for (const province of valuesById(state.provinces)) {
     const friendly = province.owner !== null && isAllied(state, nationId, province.owner);
     if (!friendly || !province.depot) continue;
     depots[province.id] = {
@@ -239,7 +245,7 @@ function armiesView(
   detailed: Set<ProvinceId>,
 ): Record<ArmyId, ArmyView> {
   const armies: Record<ArmyId, ArmyView> = {};
-  for (const army of Object.values(state.armies)) {
+  for (const army of valuesById(state.armies)) {
     const own = army.owner === viewer.id;
     const allied = isAllied(state, viewer.id, army.owner);
     if (!allied && !seen.has(army.province)) continue;
@@ -255,7 +261,8 @@ function armiesView(
       full: own ? army : null,
     };
   }
-  for (const [id, sighting] of Object.entries(viewer.intel.armies)) {
+  for (const id of Object.keys(viewer.intel.armies).sort()) {
+    const sighting = viewer.intel.armies[id];
     if (!sighting || armies[id]) continue;
     armies[id] = {
       id,
@@ -269,7 +276,7 @@ function armiesView(
       full: null,
     };
   }
-  return armies;
+  return sortedRecord(armies);
 }
 
 /** Provincias que la nación ve ahora: a simple vista, por sus aliados o por reconocimiento. */
@@ -303,6 +310,7 @@ export function proposalVisibleTo(
  * Estado filtrado para enviar a una nación: lo que ve ahora, lo último que recuerda (con su
  * tick), el detalle solo donde corresponde (propios, aliados, reconocimiento) y lo revelado por
  * sus informes vigentes. Nada de lo privado de las demás naciones, ni el RNG ni la fortuna.
+ * Naciones, provincias y ejércitos van en orden de id (no en el orden del estado).
  */
 export function viewFor(state: GameState, nationId: NationId): GameView {
   const viewer = state.nations[nationId];
@@ -315,11 +323,11 @@ export function viewFor(state: GameState, nationId: NationId): GameView {
   const intercepted = interceptedNations(state, nationId);
 
   const nations: Record<NationId, NationView> = {};
-  for (const nation of Object.values(state.nations)) {
+  for (const nation of valuesById(state.nations)) {
     nations[nation.id] = nationView(state, nationId, nation, stolen);
   }
   const provinces: Record<ProvinceId, ProvinceView> = {};
-  for (const province of Object.values(state.provinces)) {
+  for (const province of valuesById(state.provinces)) {
     provinces[province.id] = provinceView(state, viewer, province, seen);
   }
 
@@ -331,14 +339,14 @@ export function viewFor(state: GameState, nationId: NationId): GameView {
     nations,
     provinces,
     armies: armiesView(state, viewer, seen, detailed),
-    visibleProvinces: [...seen],
+    visibleProvinces: [...seen].sort(),
     supply: supplyView(state, nationId),
     diplomacy: {
-      relations: state.diplomacy.relations,
-      armistices: state.diplomacy.armistices,
-      armisticeEnded: state.diplomacy.armisticeEnded,
+      relations: sortedRecord(state.diplomacy.relations),
+      armistices: sortedRecord(state.diplomacy.armistices),
+      armisticeEnded: sortedRecord(state.diplomacy.armisticeEnded),
       proposals: Object.fromEntries(
-        Object.entries(state.diplomacy.proposals).filter(([, proposal]) =>
+        Object.entries(sortedRecord(state.diplomacy.proposals)).filter(([, proposal]) =>
           proposalVisibleTo(state, nationId, proposal, intercepted),
         ),
       ),

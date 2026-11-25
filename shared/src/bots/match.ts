@@ -54,7 +54,8 @@ export function playTick(
   const events: GameEvent[] = [];
   if (state.result !== null) return events;
   let pending = orders;
-  for (const [index, id] of Object.keys(state.nations).entries()) {
+  // En orden de id: el turno de pensar de cada bot no depende del orden de las claves del estado.
+  for (const [index, id] of Object.keys(state.nations).sort().entries()) {
     const seat = roster[id];
     if (!seat || state.nations[id]?.eliminatedAt !== null) continue;
     const params = { ...PERSONALITIES[seat.personality], ...overrides };

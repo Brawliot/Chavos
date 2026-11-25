@@ -1,4 +1,5 @@
 import { randomInt, randomUUID } from 'node:crypto';
+import rateLimit from '@fastify/rate-limit';
 import websocket from '@fastify/websocket';
 import {
   applyOrders,
@@ -39,14 +40,17 @@ const notFound = () => httpError(404, 'Partida desconocida');
 // ---------------------------------------------------------------- esquemas de entrada
 
 const Id = z.object({ id: z.uuid() });
-const NewPlayer = z.object({ name: z.string().trim().min(1).max(32) });
+/** Longitudes máximas de lo que escribe el jugador. */
+export const LIMITS = { name: 32, message: 1000 } as const;
+
+const NewPlayer = z.object({ name: z.string().trim().min(1).max(LIMITS.name) });
 const NewGame = z.object({ scenario: z.string(), settings: GameSettings });
-const Join = z.object({ nationId: z.string().min(1) });
+const Join = z.object({ nationId: z.string().min(1).max(64) });
 /** La orden se valida entera con validateOrder (que comprueba todo lo que llega de la red). */
 const NewOrder = z.object({ order: z.looseObject({ type: z.string() }) });
 const NewMessage = z.object({
-  to: z.string().min(1).nullable().default(null),
-  text: z.string().trim().min(1).max(1000),
+  to: z.string().min(1).max(64).nullable().default(null),
+  text: z.string().trim().min(1).max(LIMITS.message),
 });
 const MessagesQuery = z.object({ after: z.coerce.number().int().min(0).default(0) });
 const WsQuery = z.object({ token: z.string() });
@@ -67,6 +71,17 @@ async function playerByToken(pool: Pool, token: string | undefined): Promise<Pla
 function bearer(request: FastifyRequest): string | undefined {
   const header = request.headers.authorization;
   return header?.startsWith('Bearer ') ? header.slice('Bearer '.length) : undefined;
+}
+
+/** Token de la petición: la cabecera, o `?token=` (WebSocket). */
+function requestToken(request: FastifyRequest): string | undefined {
+  const query = request.query as Record<string, unknown> | undefined;
+  return bearer(request) ?? (typeof query?.['token'] === 'string' ? query['token'] : undefined);
+}
+
+/** La URL sin el token (para los logs). */
+export function redactUrl(url: string): string {
+  return url.replace(/([?&]token=)[^&#]*/gi, '$1[oculto]');
 }
 
 /** El jugador juega en esa partida (tiene nación en ella). */
@@ -93,10 +108,45 @@ export interface Server {
   close(): Promise<void>;
 }
 
-export async function buildServer(config: Config, pool: Pool): Promise<Server> {
-  const app = Fastify({ logger: { level: config.LOG_LEVEL } });
+export interface ServerOptions {
+  /** Destino de los logs (por defecto, la salida estándar). */
+  logStream?: { write(line: string): void };
+}
+
+export async function buildServer(
+  config: Config,
+  pool: Pool,
+  options: ServerOptions = {},
+): Promise<Server> {
+  const app = Fastify({
+    bodyLimit: config.BODY_LIMIT_BYTES,
+    logger: {
+      level: config.LOG_LEVEL,
+      ...(options.logStream ? { stream: options.logStream } : {}),
+      // El token nunca va a los logs: ni en la URL del WebSocket (?token=) ni en las cabeceras
+      // (el serializador no las incluye; redact, por si alguien las registra).
+      serializers: {
+        req: (request: { method: string; url: string; ip?: string }) => ({
+          method: request.method,
+          url: redactUrl(request.url),
+          remoteAddress: request.ip,
+        }),
+      },
+      redact: ['req.headers.authorization', 'headers.authorization'],
+    },
+  });
   const hub = createHub();
   await app.register(websocket);
+  // Límite de peticiones por token (o por IP si no hay token).
+  await app.register(rateLimit, {
+    max: config.RATE_LIMIT_MAX,
+    timeWindow: config.RATE_LIMIT_WINDOW_MS,
+    keyGenerator: (request) => requestToken(request) ?? request.ip,
+    errorResponseBuilder: (_request, context) => ({
+      statusCode: 429,
+      message: `Demasiadas peticiones: espera ${Math.ceil(context.ttl / 1000)} s`,
+    }),
+  });
 
   app.setErrorHandler((error, request, reply) => {
     if (error instanceof ZodError) {

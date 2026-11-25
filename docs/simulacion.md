@@ -761,6 +761,18 @@ ticks (unos 0,3 ms con muchos ejércitos) y el de copiar cada vista; `playMatch`
 estado con `applyOrders` y `runTick` (sin la copia de `simulate`), y `viewFor` copia solo la vista,
 no el estado entero (el histórico diario de todas las naciones la hacía 5 veces más cara).
 
+## Orden canónico
+
+El resultado depende solo del contenido del estado, no del orden de sus claves (que se pierde, por
+ejemplo, al guardarlo en `jsonb`). [`canonical.ts`](../shared/src/canonical.ts): `createGame`,
+`applyOrders` y `runTick` empiezan ordenando por id todos los registros del estado (naciones,
+provincias, ejércitos, relaciones, armisticios, propuestas, colas por provincia, memoria de
+inteligencia, edificios y fortuna del combate); si ya lo están, no se toca nada. Así todos los
+recorridos (producción, consumo, combate, tiradas del RNG, empates) van en orden de id. `viewFor`
+también devuelve sus registros en orden de id, y los bots deciden en orden de id de nación. Un test
+desordena todas las claves del estado en varios momentos de una partida con bots y comprueba que el
+resultado es idéntico.
+
 ## Eventos por nación
 
 `eventsFor(state, nationId, events)` ([`events.ts`](../shared/src/events.ts)) devuelve los eventos

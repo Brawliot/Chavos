@@ -1,3 +1,4 @@
+import { canonicalize } from './canonical';
 import { checkGameEnd, eliminateNations } from './endgame';
 import { applyOrder, validateOrder } from './orders';
 import { deliverShipments } from './rules/aid';
@@ -33,9 +34,11 @@ export function simulate(
 
 /**
  * Valida y aplica las órdenes sobre `state`, que se modifica (simulate trabaja sobre su copia).
+ * Como runTick, empieza ordenando el estado por id.
  * Las inválidas se descartan con un evento orderRejected.
  */
 export function applyOrders(state: GameState, orders: NationOrder[], events: GameEvent[]): void {
+  canonicalize(state);
   for (const { nationId, order } of orders) {
     const result = validateOrder(state, nationId, order);
     if (result.ok) applyOrder(state, nationId, order, events);
@@ -110,8 +113,12 @@ export const TICK_STEPS: readonly {
   { name: 'checkGameEnd', run: checkGameEnd },
 ];
 
-/** Avanza un tick sobre `state`, que se modifica (simulate trabaja sobre su copia). */
+/**
+ * Avanza un tick sobre `state`, que se modifica (simulate trabaja sobre su copia). Empieza
+ * ordenando el estado por id (canonical.ts): el resultado no depende del orden de las claves.
+ */
 export function runTick(state: GameState, events: GameEvent[]): void {
+  canonicalize(state);
   state.tick++;
   for (const step of TICK_STEPS) step.run(state, events);
 }

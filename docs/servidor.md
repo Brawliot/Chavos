@@ -9,7 +9,8 @@ validada con zod, PostgreSQL con `pg` (sin ORM).
 
 Variables de entorno (ver [`server/.env.example`](../server/.env.example); se lee también un `.env`
 de la carpeta actual): `PORT`, `HOST`, `DATABASE_URL`, `LOG_LEVEL`, `LOOP_INTERVAL_MS` (cada cuánto
-revisa el bucle las partidas, 2000) y `TICKS_PER_BATCH` (ticks como mucho por transacción, 24).
+revisa el bucle las partidas, 2000), `TICKS_PER_BATCH` (ticks como mucho por transacción, 24),
+`BODY_LIMIT_BYTES` (64 KB), `RATE_LIMIT_MAX` y `RATE_LIMIT_WINDOW_MS` (600 peticiones por minuto).
 Los tests usan `TEST_DATABASE_URL` (por defecto la base `juego_test` del docker-compose, que crean
 si no existe y vacían entre tests).
 
@@ -20,6 +21,16 @@ npm run dev -w @juego/server
 npm run smoke -w @juego/server     # 2 clientes falsos juegan 5 días por HTTP y WebSocket
 ```
 
+## Protecciones y logs
+
+- **Cuerpo:** como mucho `BODY_LIMIT_BYTES` (413 si se pasa).
+- **Peticiones:** como mucho `RATE_LIMIT_MAX` por token en cada `RATE_LIMIT_WINDOW_MS` (por IP si
+  no hay token), con `@fastify/rate-limit`; si se pasa, 429.
+- **Longitudes:** nombre de 1 a 32 caracteres; mensaje de chat de 1 a 1000.
+- **Logs:** el token no aparece nunca. El serializador de peticiones solo registra método, URL e IP,
+  y en la URL cambia `?token=…` (WebSocket) por `?token=[oculto]`; la cabecera `Authorization`
+  está además en `redact`.
+
 ## Datos
 
 Migraciones numeradas en [`server/migrations`](../server/migrations); `schema_migrations` guarda las
@@ -29,9 +40,8 @@ aplicadas.
 - `games`: escenario, `config` (modo, velocidad o ticks por turno y plazo, `maxTick`, semilla),
   `state` (estado completo), `bots` (personalidad y memoria de cada bot), tick, último avance,
   plazo del turno, estado (`lobby`, `running`, `finished`) y creador.
-  - `state` es `json`, no `jsonb`: jsonb reordena las claves, y el motor recorre naciones,
-    provincias y ejércitos en el orden de sus claves. Con `json` la partida del servidor es
-    idéntica a la misma partida en memoria.
+  - `state` es `json`. Desde que el motor no depende del orden de las claves (ver "Orden canónico"
+    en simulacion.md), `jsonb` también serviría.
 - `orders`: registro completo de órdenes (también las rechazadas), con el tick en que llegaron, el
   resultado de `validateOrder` y el tick en que se aplicaron. Sirve para reproducir una partida.
 - `messages`: chat diplomático (para una nación o para todos).
