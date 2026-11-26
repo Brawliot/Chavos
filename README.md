@@ -17,7 +17,7 @@ npm run dev            # servidor en :3000 (aplica las migraciones al arrancar) 
 ```
 
 `npm test` necesita el PostgreSQL del docker-compose: los tests del servidor usan la base
-`juego_test` (la crean si no existe). Servidor: [docs/servidor.md](docs/servidor.md).
+`juego_test` (la crean si no existe). Servidor: [docs/servidor.md](docs/servidor.md). Cliente: [docs/cliente.md](docs/cliente.md).
 
 ## Scripts
 

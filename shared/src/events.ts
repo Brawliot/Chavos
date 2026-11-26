@@ -14,7 +14,7 @@ interface Viewer {
 }
 
 /** El evento de un tipo (también los que comparten forma con otros tipos, como armyDestroyed). */
-type EventOf<T extends GameEvent['type']> = GameEvent extends infer E
+export type EventOf<T extends GameEvent['type']> = GameEvent extends infer E
   ? E extends { type: infer U }
     ? T extends U
       ? E

@@ -1,0 +1,438 @@
+/* Ambientación ligera de documento militar de los años 40: papel, tinta, sellos y máquina de
+   escribir. Mobile-first: todo con tamaños cómodos para el dedo; en pantallas anchas, más aire. */
+
+:root {
+  --paper: #ece3cb;
+  --paper-dark: #dfd3b4;
+  --card: #f5efdd;
+  --ink: #2a2721;
+  --ink-soft: #5a5446;
+  --line: #a89a77;
+  --olive: #4b5320;
+  --olive-dark: #363c17;
+  --red: #8b1e1e;
+  --blue: #2c4a6b;
+  --ok: #3f6b2c;
+  --warn: #9a6b12;
+
+  --font-body: Georgia, 'Times New Roman', serif;
+  --font-type: 'Courier Prime', 'Courier New', Courier, monospace;
+  --font-size: 17px;
+  --space: 1rem;
+  --radius: 3px;
+  --tap: 48px;
+  --max-width: 52rem;
+  --narrow-width: 32rem;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* `hidden` siempre oculta, aunque la clase del elemento le dé otro display. */
+[hidden] {
+  display: none !important;
+}
+
+html {
+  font-size: var(--font-size);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  line-height: 1.45;
+}
+
+h1,
+h2,
+.stamp,
+.section-title,
+.field-label,
+.button,
+.segment,
+.side,
+.connection,
+.game-date,
+.event-date,
+.resource-label {
+  font-family: var(--font-type);
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.35rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+h2 {
+  margin: 0 0 0.4rem;
+  font-size: 1.1rem;
+}
+
+p {
+  margin: 0 0 0.5rem;
+}
+
+.screen {
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: var(--space);
+  padding-bottom: calc(var(--space) * 3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space);
+}
+
+.screen-narrow {
+  max-width: var(--narrow-width);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--space) * 0.75);
+}
+
+/* Cabecera tipo expediente */
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 3px double var(--ink);
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.subtitle,
+.meta {
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+.title-block {
+  text-align: center;
+  padding: calc(var(--space) * 2) 0 var(--space);
+}
+
+.game-title {
+  font-size: 2rem;
+}
+
+.stamp {
+  display: inline-block;
+  margin-bottom: 0.5rem;
+  padding: 0.1rem 0.6rem;
+  border: 2px solid var(--red);
+  color: var(--red);
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  font-size: 0.8rem;
+  transform: rotate(-2deg);
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--space);
+  box-shadow: 0 1px 0 var(--paper-dark);
+}
+
+.section-title {
+  margin: var(--space) 0 0;
+  font-size: 0.95rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-soft);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* Botones y controles: al menos --tap de alto */
+.button {
+  min-height: var(--tap);
+  padding: 0.5rem 1.1rem;
+  border: 2px solid var(--olive-dark);
+  border-radius: var(--radius);
+  font-size: 0.95rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.button-primary {
+  background: var(--olive);
+  color: var(--card);
+}
+
+.button-primary:hover:not(:disabled) {
+  background: var(--olive-dark);
+}
+
+.button-secondary {
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+.button-danger {
+  background: var(--red);
+  border-color: var(--red);
+  color: var(--card);
+}
+
+.button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.button:focus-visible,
+.segment:focus-visible,
+.input:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.field-label {
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.field-hint {
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+
+.input {
+  min-height: var(--tap);
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-bottom: 2px solid var(--ink);
+  border-radius: var(--radius);
+  background: #fffdf6;
+  color: var(--ink);
+  font-family: var(--font-type);
+  font-size: 1rem;
+}
+
+.segmented {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.segment {
+  min-height: var(--tap);
+  min-width: var(--tap);
+  padding: 0.4rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink);
+  font-size: 0.95rem;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.segment[aria-checked='true'] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--card);
+}
+
+/* Avisos */
+.error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--red);
+  background: #f3dcd3;
+  color: var(--red);
+}
+
+.error-close {
+  min-width: var(--tap);
+  min-height: var(--tap);
+  border: none;
+  background: transparent;
+  color: var(--red);
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+
+.notice {
+  padding: 0.5rem 0.75rem;
+  border-left: 4px solid var(--warn);
+  background: var(--paper);
+}
+
+.connection {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.connection::before {
+  content: '';
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+  background: var(--red);
+}
+
+.connection[data-state='online']::before {
+  background: var(--ok);
+}
+
+.connection[data-state='connecting']::before {
+  background: var(--warn);
+}
+
+/* Naciones y bandos */
+.nation-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.side {
+  padding: 0 0.4rem;
+  border: 1px solid currentColor;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+}
+
+.side-allies {
+  color: var(--blue);
+}
+
+.side-axis {
+  color: var(--red);
+}
+
+.side-neutral {
+  color: var(--ink-soft);
+}
+
+.roster {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.roster li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px dashed var(--line);
+}
+
+/* Partida */
+.game-date {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.resources {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
+  gap: 0.5rem;
+}
+
+.resource {
+  display: flex;
+  flex-direction: column;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--line);
+  background: var(--card);
+}
+
+.resource-label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.resource-value {
+  font-size: 1.2rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.resource-rate {
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+.events {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.event {
+  display: flex;
+  flex-direction: column;
+  padding: 0.5rem 0;
+  border-bottom: 1px dashed var(--line);
+}
+
+.event-major {
+  font-weight: bold;
+}
+
+.event-date {
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+}
+
+.ranking {
+  padding-left: 1.4rem;
+}
+
+@media (min-width: 40rem) {
+  :root {
+    --space: 1.25rem;
+  }
+
+  .event {
+    flex-direction: row;
+    gap: 1rem;
+  }
+
+  .event-date {
+    flex: 0 0 10.5rem;
+    font-size: 0.85rem;
+  }
+}

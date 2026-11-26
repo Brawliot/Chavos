@@ -3,6 +3,9 @@ import rateLimit from '@fastify/rate-limit';
 import websocket from '@fastify/websocket';
 import {
   applyOrders,
+  type GameDetail,
+  type GameSummary,
+  type PlayerInfo,
   createGame,
   validateOrder,
   viewFor,
@@ -191,25 +194,58 @@ export async function buildServer(
     return reply.code(201).send({ gameId: rows[0]?.id, config });
   });
 
-  app.get('/games', async () => {
+  /** Resumen público de una partida (lobby y sala de espera). */
+  async function summary(game: GameRow & { creator_name: string }): Promise<GameSummary> {
+    const players = await playersOf(pool, game.id);
+    const scenario = SCENARIOS[game.scenario];
+    return {
+      gameId: game.id,
+      scenario: game.scenario,
+      status: game.status,
+      tick: game.tick,
+      config: game.config,
+      creator: game.creator_name,
+      nations: (scenario?.nations ?? []).map((n) => ({
+        id: n.id,
+        name: n.name,
+        side: n.side,
+        playable: n.playable !== false,
+      })),
+      players: players.map((p) => ({ name: p.name, nationId: p.nation_id })),
+      freeNations: scenario ? freeNations(scenario, players) : [],
+    };
+  }
+
+  const WITH_CREATOR = `SELECT g.*, p.name AS creator_name FROM games g
+    JOIN players p ON p.id = g.creator_id`;
+
+  app.get('/players/me', async (request): Promise<PlayerInfo> => {
+    const player = await auth(request);
+    return {
+      playerId: player.id,
+      name: player.name,
+      gameId: player.game_id,
+      nationId: player.nation_id,
+    };
+  });
+
+  app.get('/games', async (): Promise<GameSummary[]> => {
     const { rows } = await pool.query<GameRow & { creator_name: string }>(
-      `SELECT g.*, p.name AS creator_name FROM games g JOIN players p ON p.id = g.creator_id
-       WHERE g.status = 'lobby' ORDER BY g.created_at`,
+      `${WITH_CREATOR} WHERE g.status = 'lobby' ORDER BY g.created_at`,
     );
-    return Promise.all(
-      rows.map(async (game) => {
-        const players = await playersOf(pool, game.id);
-        const scenario = SCENARIOS[game.scenario];
-        return {
-          gameId: game.id,
-          scenario: game.scenario,
-          config: game.config,
-          creator: game.creator_name,
-          players: players.map((p) => ({ name: p.name, nationId: p.nation_id })),
-          freeNations: scenario ? freeNations(scenario, players) : [],
-        };
-      }),
+    return Promise.all(rows.map(summary));
+  });
+
+  app.get('/games/:id', async (request): Promise<GameDetail> => {
+    const player = await auth(request);
+    const { id } = Id.parse(request.params);
+    const { rows } = await pool.query<GameRow & { creator_name: string }>(
+      `${WITH_CREATOR} WHERE g.id = $1`,
+      [id],
     );
+    const game = rows[0];
+    if (!game) throw notFound();
+    return { ...(await summary(game)), youAreCreator: game.creator_id === player.id };
   });
 
   app.post('/games/:id/join', async (request) => {
@@ -220,7 +256,14 @@ export async function buildServer(
       const game = await getGame(client, id, true);
       if (!game) throw notFound();
       if (game.status !== 'lobby') throw httpError(409, 'La partida ya ha empezado');
-      if (player.game_id !== null) throw httpError(409, 'Ya estás en una partida');
+      // Se puede cambiar de partida cuando la anterior ha terminado.
+      if (player.game_id !== null && player.game_id !== id) {
+        const previous = await getGame(client, player.game_id);
+        if (previous && previous.status !== 'finished') {
+          throw httpError(409, 'Ya estás en una partida');
+        }
+      }
+      if (player.game_id === id) throw httpError(409, 'Ya estás en esta partida');
       const scenario = SCENARIOS[game.scenario];
       const nation = scenario?.nations.find((n) => n.id === nationId);
       if (!scenario || !nation || nation.playable === false) {

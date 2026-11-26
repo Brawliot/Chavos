@@ -70,4 +70,5 @@ export {
   type MatchSetup,
   type Personality,
 } from './bots';
-export { eventsFor } from './events';
+export { eventsFor, type EventOf } from './events';
+export * from './protocol';

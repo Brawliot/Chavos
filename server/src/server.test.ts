@@ -171,6 +171,27 @@ describe('servidor', () => {
     expect((await api('POST', `/games/${gameId}/join`, rojo, { nationId: 'gris' })).status).toBe(
       409,
     );
+    // Sala de espera: la partida, sus jugadores y quién la creó.
+    const detail = await api('GET', `/games/${gameId}`, rojo);
+    expect(detail.body).toMatchObject({
+      status: 'lobby',
+      youAreCreator: false,
+      freeNations: ['verde', 'negro'],
+      players: [
+        { name: 'Ana', nationId: 'azul' },
+        { name: 'Rui', nationId: 'rojo' },
+      ],
+    });
+    expect((detail.body['nations'] as { id: string; playable: boolean }[]).at(-1)).toMatchObject({
+      id: 'gris',
+      playable: false,
+    });
+    expect((await api('GET', `/games/${gameId}`, azul)).body['youAreCreator']).toBe(true);
+    expect((await api('GET', '/players/me', rojo)).body).toMatchObject({
+      name: 'Rui',
+      gameId,
+      nationId: 'rojo',
+    });
     expect((await api('POST', `/games/${gameId}/start`, rojo)).status).toBe(403);
     expect((await api('POST', `/games/${gameId}/start`, azul)).status).toBe(200);
     expect((await api('GET', '/games')).body).toHaveLength(0);
@@ -416,5 +437,9 @@ describe('servidor', () => {
     expect(status).toMatchObject({ status: 'finished', result: { reason: 'time' } });
     const response = await order(azul, gameId, { type: 'stop', armyId: 'azul-1' });
     expect(response).toEqual({ status: 409, body: { error: 'La partida no está en curso' } });
+    // Terminada la partida, puede unirse a otra.
+    const other = await newGame(azul);
+    await join(azul, other, 'rojo');
+    expect((await api('GET', '/players/me', azul)).body['gameId']).toBe(other);
   });
 });

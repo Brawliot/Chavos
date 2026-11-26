@@ -1,5 +1,9 @@
 import {
   createRoster,
+  SPEEDS,
+  type GameModeConfig,
+  type GameSettings as GameSettingsType,
+  type GameStatus,
   TEST_SCENARIO,
   type BotRoster,
   type GameState,
@@ -10,17 +14,19 @@ import {
 import { z } from 'zod';
 import type { Client, Pool } from './db';
 
+export type { GameModeConfig, GameStatus };
+
 /** Escenarios que se pueden jugar, por nombre. */
 export const SCENARIOS: Record<string, Scenario> = { test: TEST_SCENARIO };
 
 const MAX_DAYS = 365;
 
 /** Configuración que elige quien crea la partida. */
-export const GameSettings = z.discriminatedUnion('mode', [
+export const GameSettings: z.ZodType<GameSettingsType> = z.discriminatedUnion('mode', [
   z.object({
     mode: z.literal('realtime'),
     /** Días de juego por día real. */
-    speed: z.union([z.literal(1), z.literal(2), z.literal(4), z.literal(8), z.literal(12)]),
+    speed: z.union(SPEEDS.map((speed) => z.literal(speed))),
     days: z.number().int().min(1).max(MAX_DAYS),
     seed: z
       .number()
@@ -51,19 +57,12 @@ export const GameSettings = z.discriminatedUnion('mode', [
       .optional(),
   }),
 ]);
-export type GameSettings = z.infer<typeof GameSettings>;
-
-/** Lo que se guarda en games.config. */
-export type GameConfig =
-  | { mode: 'realtime'; speed: number; maxTick: number; seed: number }
-  | { mode: 'turns'; ticksPerTurn: number; turnSeconds: number; maxTick: number; seed: number };
-
-export type GameStatus = 'lobby' | 'running' | 'finished';
+export type GameSettings = GameSettingsType;
 
 export interface GameRow {
   id: string;
   scenario: string;
-  config: GameConfig;
+  config: GameModeConfig;
   state: GameState;
   bots: BotRoster;
   tick: number;
@@ -82,7 +81,7 @@ export interface PlayerRow {
   ready: boolean;
 }
 
-export function toConfig(settings: GameSettings, seed: number): GameConfig {
+export function toConfig(settings: GameSettings, seed: number): GameModeConfig {
   const maxTick = settings.days * 24;
   return settings.mode === 'realtime'
     ? { mode: 'realtime', speed: settings.speed, maxTick, seed }

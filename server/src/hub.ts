@@ -1,4 +1,14 @@
-import { eventsFor, viewFor, type GameEvent, type GameState, type NationId } from '@juego/shared';
+import {
+  eventsFor,
+  viewFor,
+  type ChatMessage,
+  type GameEvent,
+  type GameState,
+  type NationId,
+  type ServerMessage,
+} from '@juego/shared';
+
+export type { ServerMessage };
 
 /** Lo que el hub necesita de un socket (el WebSocket de ws lo cumple). */
 export interface Socket {
@@ -13,15 +23,6 @@ interface Connection {
   nationId: NationId;
   socket: Socket;
 }
-
-/** Mensajes que el servidor envía por WebSocket. */
-export type ServerMessage =
-  | { type: 'state'; tick: number; view: ReturnType<typeof viewFor>; events: GameEvent[] }
-  | { type: 'status'; status: 'running' | 'finished'; result: GameState['result'] }
-  | {
-      type: 'message';
-      message: { id: string; from: NationId; to: NationId | null; text: string; tick: number };
-    };
 
 /**
  * Conexiones abiertas por partida. Cada jugador recibe solo su viewFor y sus eventos filtrados
@@ -63,10 +64,7 @@ export function createHub() {
     },
 
     /** Un mensaje de chat: a todos si `to` es null; si no, al destinatario y al remitente. */
-    sendChat(
-      gameId: string,
-      message: Extract<ServerMessage, { type: 'message' }>['message'],
-    ): void {
+    sendChat(gameId: string, message: ChatMessage): void {
       for (const connection of games.get(gameId) ?? []) {
         const allowed =
           message.to === null ||
