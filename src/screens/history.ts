@@ -105,7 +105,7 @@ export function renderHistory(root: HTMLElement, ctx: ScreenCtx, id: string) {
         <main class="form-page history">
           <div class="history-head">
             <span class="pill pill-streak">${g.streak} ${icon('ti-flame')}</span>
-            <span>${g.streak === 1 ? 'día' : 'días'} seguidos jugando en ${esc(g.name)}</span>
+            <span>${g.streak === 1 ? 'día jugando' : 'días seguidos jugando'} en ${esc(g.name)}</span>
           </div>
           ${
             days.length

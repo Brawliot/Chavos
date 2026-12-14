@@ -151,6 +151,14 @@ export const supabaseApi: Api = {
     await rpc('leave_group', { p_group: groupId });
   },
 
+  async kick(groupId, userId) {
+    await rpc('kick_member', { p_group: groupId, p_user: userId });
+  },
+
+  async unban(groupId, userId) {
+    await rpc('unban_member', { p_group: groupId, p_user: userId });
+  },
+
   inviteLink(code) {
     return `${location.origin}${location.pathname}#/unirse/${code}`;
   },

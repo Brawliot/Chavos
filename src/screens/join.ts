@@ -1,7 +1,7 @@
 import { api, errorText, type GroupPreview } from '../api';
 import { gameMeta } from '../games/registry';
 import { go } from '../router';
-import { avatar, bindBack, busy, esc, groupBadge, toast, topbar, withData, type ScreenCtx } from '../ui';
+import { avatar, bindBack, busy, esc, groupBadge, icon, toast, topbar, withData, type ScreenCtx } from '../ui';
 
 // Acepta el código suelto o un enlace de invitación entero
 function extractCode(text: string): string {
@@ -25,6 +25,8 @@ function previewHtml(g: GroupPreview): string {
       g.isMember
         ? `<p class="hint" style="margin-top:20px">Ya estás en este grupo</p>
            <button class="btn btn-primary" data-action="open">Abrir grupo</button>`
+        : g.isBanned
+          ? `<p class="hint" style="margin-top:20px">${icon('ti-ban')} Te echaron de este grupo. Solo quien lo administra puede dejarte volver.</p>`
         : `<button class="btn btn-primary" data-action="join" style="margin-top:20px">Unirme al grupo</button>`
     }`;
 }

@@ -27,7 +27,7 @@ import type {
 
 const ME = 'me';
 const KEY = 'chavales:mock';
-const VERSION = 5;
+const VERSION = 6;
 
 interface MockUser {
   id: string;
@@ -59,6 +59,8 @@ interface MockGroup {
   attempts: MockAttempt[];
   messages: ChatMessage[];
   history: HistoryDay[]; // días cerrados, el más reciente primero
+  createdBy: string; // administrador
+  bans: string[];
 }
 interface MockState {
   version: number;
@@ -185,6 +187,8 @@ function seedState(): MockState {
         ],
         messages: [m('mr', 'hoy 54, quién da más', 90), m('pe', 'el círculo se mueve demasiado rápido', 45)],
         history: fakeHistory(32, 8, 'toques', [ME, 'mr', 'lu', 'pe', 'jv', 'da']),
+        createdBy: 'mr',
+        bans: [],
       },
       {
         id: 'pizza',
@@ -203,6 +207,8 @@ function seedState(): MockState {
         attempts: [],
         messages: [],
         history: fakeHistory(6, 0, null, [ME, 'na', 'da', 're']),
+        createdBy: ME, // aquí eres el administrador: puedes echar gente
+        bans: ['pe'],
       },
       {
         id: 'clase',
@@ -228,6 +234,8 @@ function seedState(): MockState {
           att('co', 380),
         ],
         history: fakeHistory(14, 16, null, ['al', 'jv', 're', 'co', ME, 'mr', 'lu', 'pe', 'na']),
+        createdBy: 'al',
+        bans: [],
         messages: [...oldChat(['al', 'jv', 're', 'co', 'mr']), m('al', 'Os he reventado otra vez', 120), m('jv', '14 milisegundos, CATORCE', 60), m('re', 'mañana os veo', 10)],
       },
       {
@@ -247,6 +255,8 @@ function seedState(): MockState {
         attempts: [att('co', 280)],
         messages: [m('jv', 'quién se apunta el jueves', 30)],
         history: fakeHistory(3, 0, 'reflejos', ['jv', 'co', 'da']),
+        createdBy: 'jv',
+        bans: [],
       },
     ],
   };
@@ -445,6 +455,11 @@ export const mockApi: Api = {
     const result: GroupState = {
       ...summary(g),
       code: g.code,
+      adminId: g.createdBy,
+      banned: g.createdBy === ME ? g.bans.map((id) => {
+        const u = user(id);
+        return { id: u.id, username: u.username, color: u.color };
+      }) : [],
       changeHour: g.changeHour,
       day: g.day,
       endsAt: nextChange(g.changeHour),
@@ -484,6 +499,8 @@ export const mockApi: Api = {
       attempts: [],
       messages: [],
       history: [],
+      createdBy: ME,
+      bans: [],
     };
     state.groups.push(g);
     save();
@@ -504,6 +521,7 @@ export const mockApi: Api = {
       fixedGame: g.fixedGame,
       changeHour: g.changeHour,
       isMember: g.members.some((m) => m.userId === ME),
+      isBanned: g.bans.includes(ME),
       memberCount: g.members.length,
       members: g.members.slice(0, 8).map((m) => {
         const u = user(m.userId);
@@ -518,7 +536,11 @@ export const mockApi: Api = {
     requireProfile();
     const g = state.groups.find((x) => x.code === code.trim().toUpperCase());
     if (!g) throw new ApiError('group_not_found');
+    if (g.members.some((m) => m.userId === ME)) return g.id;
+    if (g.bans.includes(ME)) throw new ApiError('banned');
     if (g.members.length >= 50) throw new ApiError('group_full');
+    if (state.groups.filter((x) => x.members.some((m) => m.userId === ME)).length >= 30)
+      throw new ApiError('too_many_groups');
     if (!g.members.some((m) => m.userId === ME)) {
       g.members.push({ userId: ME, gems: 0, joinedAt: Date.now() });
       save();
@@ -531,6 +553,27 @@ export const mockApi: Api = {
     const g = memberGroup(groupId);
     g.members = g.members.filter((m) => m.userId !== ME);
     if (g.members.length === 0) state.groups = state.groups.filter((x) => x.id !== g.id);
+    else if (g.createdBy === ME) g.createdBy = [...g.members].sort((a, b) => a.joinedAt - b.joinedAt)[0].userId;
+    save();
+  },
+
+  async kick(groupId, userId) {
+    await net();
+    const g = memberGroup(groupId);
+    if (g.createdBy !== ME) throw new ApiError('not_admin');
+    if (userId === ME) throw new ApiError('cannot_kick_self');
+    if (!g.members.some((m) => m.userId === userId)) throw new ApiError('not_member');
+    g.members = g.members.filter((m) => m.userId !== userId);
+    g.attempts = g.attempts.filter((a) => a.userId !== userId);
+    if (!g.bans.includes(userId)) g.bans.push(userId);
+    save();
+  },
+
+  async unban(groupId, userId) {
+    await net();
+    const g = memberGroup(groupId);
+    if (g.createdBy !== ME) throw new ApiError('not_admin');
+    g.bans = g.bans.filter((id) => id !== userId);
     save();
   },
 

@@ -232,6 +232,17 @@ export function renderGroup(root: HTMLElement, ctx: ScreenCtx, id: string) {
       const stopListening = api.onMessage(id, (m) => {
         const stick = nearBottom();
         upsert(m);
+        // Alguien que ha entrado después de abrir la pantalla: se recargan los miembros para ver su nombre
+        if (!byId.has(m.userId)) {
+          api
+            .groupState(id)
+            .then((fresh) => {
+              if (!ctx.alive()) return;
+              fresh.members.forEach((x) => byId.set(x.id, x));
+              paintAll();
+            })
+            .catch(() => {});
+        }
         if (stick) window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
       });
 

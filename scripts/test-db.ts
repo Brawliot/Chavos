@@ -23,7 +23,7 @@ function check(name: string, ok: boolean, detail?: unknown): void {
 // Lo que Supabase ya trae y PGlite no
 const SUPABASE_STUB = `
   create schema auth;
-  create table auth.users (id uuid primary key);
+  create table auth.users (id uuid primary key, is_anonymous boolean not null default true, created_at timestamptz not null default now());
   create function auth.uid() returns uuid language sql stable as
     $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
   create role anon nologin;
@@ -392,10 +392,94 @@ async function main(): Promise<void> {
   const exists = async (sql: string, p: unknown[]) => (await db.query(sql, p)).rows.length > 0;
   check('cuenta borrada', !(await exists('select 1 from profiles where id = $1', [USERS.dani])) && !(await exists('select 1 from auth.users where id = $1', [USERS.dani])));
   check('su grupo vacío se borra', !(await exists('select 1 from groups where id = $1', [solo])));
-  check('el grupo con más gente sigue', await exists('select 1 from groups where id = $1 and created_by is null', [shared]));
+  check('el grupo con más gente sigue, y bea pasa a administrar', await exists('select 1 from groups where id = $1 and created_by = $2', [shared, USERS.bea]));
   check('sus suscripciones se borran', !(await exists('select 1 from push_subscriptions where user_id = $1', [USERS.dani])));
   s = await rpc<any>('ana', 'group_state', [h]);
   check('ya no sale en el grupo', !s.members.some((m: any) => m.id === USERS.dani));
+
+  // ------------------------------------------------------------------
+  console.log('\nAdministrador y expulsiones');
+  await setClock('2027-01-13 12:00');
+  s = await rpc<any>('ana', 'group_state', [h]);
+  check('quien crea el grupo lo administra', s.admin_id === USERS.ana, s.admin_id);
+  check('los expulsados están vacíos', Array.isArray(s.banned) && s.banned.length === 0);
+  await rpc('carlos', 'join_group', [hCode]);
+  await play('carlos', h, 70);
+  check('solo el administrador puede echar', await fails('bea', 'kick_member', [h, USERS.carlos], 'not_admin'));
+  check('no te puedes echar a ti mismo', await fails('ana', 'kick_member', [h, USERS.ana], 'cannot_kick_self'));
+  await rpc('ana', 'kick_member', [h, USERS.carlos]);
+  check('el expulsado ya no ve el grupo', await fails('carlos', 'group_state', [h], 'not_member'));
+  s = await rpc<any>('ana', 'group_state', [h]);
+  check('su partida de hoy deja de contar', !s.played_by.includes(USERS.carlos), s.played_by);
+  check('el administrador ve a los expulsados', s.banned.length === 1 && s.banned[0].username === 'carlos', s.banned);
+  const sb = await rpc<any>('bea', 'group_state', [h]);
+  check('los demás no ven la lista de expulsados', sb.banned.length === 0);
+  check('no puede volver con el código', await fails('carlos', 'join_group', [hCode], 'banned'));
+  check('la vista previa le avisa', (await rpc<any>('carlos', 'group_preview', [hCode])).is_banned === true);
+  check('echar a quien no está', await fails('ana', 'kick_member', [h, USERS.carlos], 'not_member'));
+  check('solo el administrador readmite', await fails('bea', 'unban_member', [h, USERS.carlos], 'not_admin'));
+  await rpc('ana', 'unban_member', [h, USERS.carlos]);
+  await rpc('carlos', 'join_group', [hCode]);
+  check('readmitido puede volver a entrar', (await rpc<any>('carlos', 'group_state', [h])).members.some((m: any) => m.id === USERS.carlos));
+  await rpc('ana', 'leave_group', [h]);
+  s = await rpc<any>('bea', 'group_state', [h]);
+  check('si el administrador se va, pasa al más antiguo', s.admin_id === USERS.bea, s.admin_id);
+  await rpc('bea', 'kick_member', [h, USERS.carlos]);
+  check('y el nuevo administrador puede echar', await fails('carlos', 'group_state', [h], 'not_member'));
+
+  console.log('\nLímites contra abusos');
+  let created = 0;
+  let limited = false;
+  for (let i = 0; i < 12; i++) {
+    try {
+      const gid = await rpc<string>('carlos', 'create_group', [`spam ${i}`, 0, null, 'random', null, 0]);
+      created++;
+      await rpc('carlos', 'leave_group', [gid]);
+    } catch (e) {
+      limited = String((e as Error).message).includes('too_many_requests');
+      break;
+    }
+  }
+  check('como mucho 10 grupos creados al día', created === 10 && limited, { created, limited });
+  let previews = 0;
+  try {
+    for (let i = 0; i < 70; i++) {
+      await rpc('bea', 'group_preview', ['ZZZZZZ']);
+      previews++;
+    }
+  } catch (e) {
+    check('probar códigos al azar se corta a las 60 por hora', previews === 60 && String((e as Error).message).includes('too_many_requests'), previews);
+  }
+  await db.query(`insert into group_members (group_id, user_id)
+    select g.id, $1 from groups g where not exists (select 1 from group_members m where m.group_id = g.id and m.user_id = $1) limit 30`, [USERS.ana]);
+  const anaGroups = (await db.query<{ n: number }>('select count(*)::int as n from group_members where user_id = $1', [USERS.ana])).rows[0].n;
+  check('como mucho 30 grupos por persona', anaGroups < 30 || (await fails('ana', 'create_group', ['uno más', 0, null, 'random', null, 0], 'too_many_groups')), anaGroups);
+
+  console.log('\nLimpieza diaria');
+  const ghost = '00000000-0000-0000-0000-0000000000ff';
+  await db.query("insert into auth.users (id, created_at) values ($1, now() - interval '2 days')", [ghost]);
+  const fresh = '00000000-0000-0000-0000-0000000000fe';
+  await db.query('insert into auth.users (id) values ($1)', [fresh]);
+  await db.query("insert into rate_events (user_id, kind, at) values ($1, 'x', now() - interval '3 days')", [USERS.bea]);
+  await db.query('select public.roll_days()');
+  check('borra cuentas anónimas sin registro de hace más de un día', !(await exists('select 1 from auth.users where id = $1', [ghost])));
+  check('pero no las recién creadas', await exists('select 1 from auth.users where id = $1', [fresh]));
+  check('ni las que tienen perfil', await exists('select 1 from auth.users where id = $1', [USERS.ana]));
+  check('borra registros de límites viejos', !(await exists("select 1 from rate_events where kind = 'x'", [])));
+
+  console.log('\nEstadísticas');
+  const res = (await db.query<any>('select * from estadisticas.resumen')).rows[0];
+  check('resumen', res.usuarios === 3 && Number(res.partidas_totales) > 0, res);
+  const juegos = (await db.query<any>('select * from estadisticas.juegos')).rows;
+  check('por juego, también los que no han tocado', juegos.length === 2 && Number(juegos.find((j) => j.juego === 'toques').dias_que_toco) > 0 && Number(juegos.find((j) => j.juego === 'reflejos').partidas) === 0, juegos);
+  const dias = (await db.query<any>('select * from estadisticas.por_dia')).rows;
+  check('últimos 60 días', dias.length === 60, dias.length);
+  const grupos = (await db.query<any>('select * from estadisticas.grupos')).rows[0];
+  check('grupos', Number(grupos.grupos) > 0, grupos);
+  check(
+    'la app no puede leer las estadísticas',
+    await as('ana', 'select * from estadisticas.resumen').then(() => false, (e) => String(e.message).includes('permission denied')),
+  );
 
   console.log(`\n${passes} bien, ${failures} mal`);
   process.exit(failures ? 1 : 0);

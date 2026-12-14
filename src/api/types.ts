@@ -38,6 +38,10 @@ export interface GroupSummary {
 
 export interface GroupState extends GroupSummary {
   code: string;
+  /** Quien administra el grupo (puede echar gente). null solo un instante si se fue */
+  adminId: string | null;
+  /** Expulsados: solo llegan si tú eres el administrador */
+  banned: Pick<Member, 'id' | 'username' | 'color'>[];
   changeHour: ChangeHour;
   day: number;
   endsAt: string; // ISO
@@ -79,6 +83,8 @@ export interface GroupPreview {
   fixedGame: string | null;
   changeHour: ChangeHour;
   isMember: boolean;
+  /** Te echaron de este grupo: no puedes volver salvo que el administrador te readmita */
+  isBanned: boolean;
   memberCount: number;
   members: Pick<Member, 'id' | 'username' | 'color'>[];
 }
@@ -125,6 +131,9 @@ export interface Api {
   preview(code: string): Promise<GroupPreview | null>;
   join(code: string): Promise<string>;
   leave(groupId: string): Promise<void>;
+  /** Solo el administrador */
+  kick(groupId: string, userId: string): Promise<void>;
+  unban(groupId: string, userId: string): Promise<void>;
   inviteLink(code: string): string;
 
   startAttempt(groupId: string, practice: boolean): Promise<Attempt>;

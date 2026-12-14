@@ -627,3 +627,7 @@ code { background: var(--card); padding: 1px 6px; border-radius: 6px; font-size:
 .switch:disabled { opacity: 0.5; }
 .profile-preview { display: flex; justify-content: center; margin: 8px 0 20px; }
 .profile-preview .avatar { border: none; }
+
+/* ---------- Administrador ---------- */
+.pill-admin { background: var(--card-2); color: var(--gold); vertical-align: middle; }
+.member .kick-btn { color: #f7c1c1; background: #501313; flex: none; }
