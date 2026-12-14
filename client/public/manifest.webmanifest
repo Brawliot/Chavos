@@ -1,8 +1,0 @@
-{
-  "name": "JuegoChavales",
-  "short_name": "JuegoChavales",
-  "start_url": "/",
-  "display": "standalone",
-  "background_color": "#1f2a1f",
-  "theme_color": "#1f2a1f"
-}
