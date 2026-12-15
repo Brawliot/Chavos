@@ -240,6 +240,14 @@ export function renderGroup(root: HTMLElement, ctx: ScreenCtx, id: string) {
               if (!ctx.alive()) return;
               fresh.members.forEach((x) => byId.set(x.id, x));
               paintAll();
+              // También las caras de la cabecera y el botón de invitar
+              const tmp = document.createElement('div');
+              tmp.innerHTML = header(fresh);
+              const stack = root.querySelector('.stack');
+              const freshStack = tmp.querySelector('.stack');
+              if (stack && freshStack) stack.innerHTML = freshStack.innerHTML;
+              const invite = root.querySelector('.invite-btn');
+              if (invite && fresh.members.length > 1) invite.innerHTML = `${icon('ti-user-plus')} Invitar amigos`;
             })
             .catch(() => {});
         }
