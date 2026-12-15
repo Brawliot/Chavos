@@ -13,10 +13,19 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="chavales" />
-    <!-- Vista previa al compartir el enlace (WhatsApp, etc.) -->
-    <meta property="og:title" content="chavales" />
-    <meta property="og:description" content="Un juego al día con tus amigos. Únete a mi grupo." />
-    <meta property="og:image" content="/icon-512.png" />
+    <!-- Vista previa al compartir el enlace (WhatsApp, Telegram...). %SITE_URL% lo pone vite.config.ts -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="chavales" />
+    <meta property="og:locale" content="es_ES" />
+    <meta property="og:url" content="%SITE_URL%/" />
+    <meta property="og:title" content="chavales: un juego al día con tus amigos" />
+    <meta property="og:description" content="Te han invitado a un grupo. Cada día un minijuego nuevo: juega, compara con tus amigos y sube en el ranking." />
+    <meta property="og:image" content="%SITE_URL%/og.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="chavales, un juego al día con tus amigos" />
+    <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body>
     <div id="app"></div>

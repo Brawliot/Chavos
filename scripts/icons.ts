@@ -1,4 +1,5 @@
-// Genera los iconos PNG de la app a partir de public/icon.svg y public/icon-maskable.svg
+// Genera los iconos PNG de la app a partir de public/icon.svg y public/icon-maskable.svg,
+// y la imagen de la vista previa al compartir (public/og.svg → og.png, 1200x630)
 //   npm run icons
 
 import sharp from 'sharp';
@@ -15,3 +16,6 @@ for (const [src, out, size] of jobs) {
   await sharp(join(pub, src)).resize(size, size).png().toFile(join(pub, out));
   console.log(out);
 }
+
+await sharp(join(pub, 'og.svg')).png({ compressionLevel: 9, palette: true }).toFile(join(pub, 'og.png'));
+console.log('og.png');

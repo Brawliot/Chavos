@@ -149,7 +149,7 @@ export function renderCreate(root: HTMLElement): void {
     fileInput.value = '';
     if (!file) return;
     try {
-      photo = await shrinkPhoto(file, 256);
+      photo = await shrinkPhoto(file, 168, 0.75);
       paint();
     } catch {
       toast('No se ha podido abrir esa imagen');

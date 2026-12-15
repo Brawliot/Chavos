@@ -380,6 +380,8 @@ async function main(): Promise<void> {
   const prof = await rpc<any>('dani', 'my_profile');
   check('perfil actualizado', prof.username === 'dani_2' && prof.color === 5 && prof.notify_new_game === true, prof);
   const PIC = 'data:image/jpeg;base64,' + 'A'.repeat(100);
+  check('foto de grupo demasiado grande', await fails('ana', 'create_group', ['grande', 0, 'data:image/jpeg;base64,' + 'A'.repeat(50000), 'random', null, 0], 'check'));
+  check('foto de grupo normal', typeof (await rpc('ana', 'create_group', ['con foto', 0, PIC, 'random', null, 0])) === 'string');
   check('foto que no es imagen', await fails('ana', 'update_photo', ['javascript:alert(1)'], 'check'));
   check('foto demasiado grande', await fails('ana', 'update_photo', ['data:image/jpeg;base64,' + 'A'.repeat(50000)], 'check'));
   await rpc('ana', 'update_photo', [PIC]);

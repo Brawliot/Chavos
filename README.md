@@ -27,6 +27,7 @@ Sin claves en `.env` usa un servidor simulado en el navegador (`?reset` borra lo
 |---|---|
 | `npm run build` | comprueba tipos y genera `dist/` |
 | `npm run test:db` | prueba las reglas del SQL en un Postgres en memoria |
+| `npm test` | prueba las pantallas: la app entera en un navegador simulado contra el servidor simulado |
 | `npm run games:sync` | actualiza `supabase/games.sql` tras añadir o cambiar un juego |
 | `npm run db:bundle` | genera `supabase/instalar.sql` para una instalación desde cero |
 | `npm run push:keys` | genera las claves de los avisos (la privada, solo en Supabase) |
