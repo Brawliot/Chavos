@@ -11,7 +11,7 @@ export const LEGAL = {
   /** Región del proyecto de Supabase (Project Settings → General) */
   dataRegion: 'Unión Europea (Irlanda)',
   /** Dónde se publica la web (hosting) */
-  hosting: '[PROVEEDOR DE HOSTING]',
+  hosting: 'Cloudflare Pages (Cloudflare, Inc.)',
   /** Fecha de la última actualización de los textos */
   updated: '15 de diciembre de 2026',
   minAge: 14,

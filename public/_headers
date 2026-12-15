@@ -1,0 +1,27 @@
+# Cabeceras de Cloudflare Pages.
+# index.html, sw.js y version.json se revisan siempre, para que las versiones nuevas lleguen al momento.
+# Los archivos de assets/ llevan huella en el nombre: se pueden guardar un año.
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  X-Frame-Options: DENY
+
+/
+  Cache-Control: no-cache
+
+/index.html
+  Cache-Control: no-cache
+
+/sw.js
+  Cache-Control: no-cache
+
+/version.json
+  Cache-Control: no-cache
+
+/manifest.webmanifest
+  Cache-Control: no-cache
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
