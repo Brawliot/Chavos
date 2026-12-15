@@ -1,13 +1,7 @@
 import { api, errorCode, errorText } from '../api';
 import { setSession } from '../session';
+import { LEGAL } from '../legal';
 import { busy, icon } from '../ui';
-
-const PREFIXES = ['+34', '+33', '+351', '+44', '+49', '+39', '+1', '+52', '+54'];
-
-function validPhone(prefix: string, digits: string): boolean {
-  if (prefix === '+34') return /^[6789]\d{8}$/.test(digits);
-  return /^\d{6,14}$/.test(digits);
-}
 
 export function validUsername(name: string): string | null {
   if (name.length < 3) return 'Mínimo 3 caracteres';
@@ -25,21 +19,18 @@ export function renderLogin(root: HTMLElement, onDone: () => void): void {
       </div>
       <form class="form" novalidate>
         <label class="field">
-          <span>Número de teléfono</span>
-          <div class="phone">
-            <select name="prefix" aria-label="Prefijo">${PREFIXES.map((p) => `<option>${p}</option>`).join('')}</select>
-            <input name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="612 345 678" />
-          </div>
-          <small class="error" data-error="phone"></small>
-        </label>
-        <label class="field">
           <span>Nombre de usuario</span>
           <input name="username" autocomplete="nickname" placeholder="alcoholibri" maxlength="20" />
           <small class="error" data-error="username"></small>
         </label>
+        <label class="check">
+          <input type="checkbox" name="age" />
+          <span>Tengo ${LEGAL.minAge} años o más y acepto la <a href="#/privacidad">política de privacidad</a> y el <a href="#/aviso-legal">aviso legal</a>.</span>
+        </label>
+        <small class="error" data-error="age"></small>
         <small class="error" data-error="form"></small>
         <button class="btn btn-primary" type="submit">Entrar ${icon('ti-arrow-right')}</button>
-        <p class="hint">Tu número no lo ve nadie más.</p>
+        <p class="hint">Solo te pedimos un nombre. Lo verán los miembros de tus grupos.</p>
       </form>
     </main>`;
 
@@ -56,24 +47,22 @@ export function renderLogin(root: HTMLElement, onDone: () => void): void {
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const data = new FormData(form);
-    const prefix = String(data.get('prefix'));
-    const digits = String(data.get('phone')).replace(/[\s\-()]/g, '');
     const username = String(data.get('username')).trim();
 
     let ok = true;
-    if (!validPhone(prefix, digits)) {
-      err('phone', 'Ese número no parece válido');
-      ok = false;
-    }
     const userError = validUsername(username);
     if (userError) {
       err('username', userError);
       ok = false;
     }
+    if (!data.get('age')) {
+      err('age', `Para usar chavales tienes que tener ${LEGAL.minAge} años o más y aceptar las condiciones.`);
+      ok = false;
+    }
     if (!ok) return;
 
     try {
-      const profile = await busy(submit, () => api.register(prefix + digits, username));
+      const profile = await busy(submit, () => api.register(username));
       setSession(profile);
       onDone();
     } catch (ex) {

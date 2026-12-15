@@ -33,7 +33,6 @@ interface MockUser {
   id: string;
   username: string;
   color: number;
-  phone?: string;
 }
 interface MockAttempt {
   id: string;
@@ -380,13 +379,12 @@ export const mockApi: Api = {
     return { id: u.id, username: u.username, color: u.color };
   },
 
-  async register(phone, username) {
+  async register(username) {
     await net();
     const taken = state.users.some((u) => u.id !== ME && u.username.toLowerCase() === username.toLowerCase());
     if (taken) throw new ApiError('username_taken');
     const me = user(ME);
     me.username = username;
-    me.phone = phone;
     me.color = Math.floor(Math.random() * 7);
     state.registered = true;
     save();

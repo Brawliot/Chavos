@@ -34,4 +34,4 @@ export const CHANGE_HOURS: { hour: ChangeHour; label: string; icon: string }[] =
 ];
 
 /** Versión que se enseña en Ajustes */
-export const APP_VERSION = '0.2.0';
+export const APP_VERSION = '0.3.0';

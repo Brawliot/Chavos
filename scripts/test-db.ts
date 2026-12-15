@@ -96,12 +96,12 @@ async function main(): Promise<void> {
   console.log('Cuentas');
   await setClock('2026-12-14 10:00');
   check('sin perfil no se puede crear grupo', await fails('ana', 'create_group', ['x', 0, null, 'random', null, 0], 'no_profile'));
-  await rpc('ana', 'create_profile', ['ana_g', '+34612345678']);
-  await rpc('bea', 'create_profile', ['bea', '+34612345679']);
-  await rpc('carlos', 'create_profile', ['carlos', '+34612345670']);
-  await rpc('dani', 'create_profile', ['dani', '+34612345671']);
-  check('nombre repetido (sin importar mayúsculas)', await fails('dani', 'create_profile', ['ANA_G', '+34600000000'], 'username_taken'));
-  check('nombre con caracteres raros', await fails('dani', 'create_profile', ['a b', '+34600000000'], 'check'));
+  await rpc('ana', 'create_profile', ['ana_g']);
+  await rpc('bea', 'create_profile', ['bea']);
+  await rpc('carlos', 'create_profile', ['carlos']);
+  await rpc('dani', 'create_profile', ['dani']);
+  check('nombre repetido (sin importar mayúsculas)', await fails('dani', 'create_profile', ['ANA_G'], 'username_taken'));
+  check('nombre con caracteres raros', await fails('dani', 'create_profile', ['a b'], 'check'));
 
   console.log('\nGrupos');
   const groupId = await rpc<string>('ana', 'create_group', ['los primos', 1, null, 'fixed', 'toques', 8]);
@@ -157,13 +157,10 @@ async function main(): Promise<void> {
   console.log('\nPermisos');
   const myAttempts = await as('bea', 'select * from attempts');
   check('solo ves tus intentos', myAttempts.length === 3 && myAttempts.every((r: any) => r.user_id === USERS.bea));
-  let phoneHidden = false;
-  try {
-    await as('bea', 'select phone from profiles');
-  } catch {
-    phoneHidden = true;
-  }
-  check('el teléfono de nadie es visible', phoneHidden);
+  const cols = await db.query("select column_name from information_schema.columns where table_schema = 'public' and table_name = 'profiles'");
+  const loose = await db.query("select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public', 'estadisticas') and p.proname <> 'app_now' and p.proconfig is null and p.prolang <> (select oid from pg_language where lanname = 'internal')");
+  check('todas las funciones tienen search_path fijo', loose.rows.length === 0, loose.rows.map((r: any) => r.proname));
+  check('no se guarda ningún teléfono', !cols.rows.some((c: any) => /phone|tel/.test(c.column_name)), cols.rows);
   check('perfiles visibles: los de tus grupos', (await as('dani', 'select id from profiles')).length === 1);
   check('no miembro no ve el grupo', (await as('dani', 'select * from groups')).length === 0);
   let directWrite = false;

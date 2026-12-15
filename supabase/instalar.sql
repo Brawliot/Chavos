@@ -720,7 +720,7 @@ language sql security definer set search_path = public as $$
 $$;
 
 -- Cierra días y crea el de hoy en todos los grupos que lo necesiten.
--- Lo llama pg_cron cada pocos minutos (supabase/cron.sql) para que los avisos de juego nuevo
+-- Lo llama pg_cron cada pocos minutos (supabase/cron-dias.sql) para que los avisos de juego nuevo
 -- salgan a su hora aunque nadie abra la app.
 create function public.roll_days() returns integer
 language plpgsql security definer set search_path = public as $$
@@ -1541,6 +1541,45 @@ grant execute on function
   public.delete_message(bigint),
   public.is_member(uuid)
 to authenticated;
+
+
+-- >>> migrations/20261217000000_sin_telefono.sql
+-- chavales: el registro ya no pide teléfono (no se usaba para nada; minimización de datos, RGPD).
+-- Se borra la columna y los teléfonos que hubiera guardados.
+
+drop function public.create_profile(text, text);
+alter table public.profiles drop column phone;
+
+create function public.create_profile(p_username text) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  v_user uuid := require_user();
+begin
+  p_username := btrim(p_username);
+  if exists (select 1 from profiles where lower(username) = lower(p_username) and id <> v_user) then
+    raise exception 'username_taken';
+  end if;
+  insert into profiles (id, username, color)
+  values (v_user, p_username, floor(random() * 7)::smallint)
+  on conflict (id) do update set username = excluded.username;
+end $$;
+
+revoke execute on function public.create_profile(text) from public, anon;
+grant execute on function public.create_profile(text) to authenticated;
+
+
+-- >>> migrations/20261218000000_search_path.sql
+-- chavales: fija el search_path de las funciones auxiliares (aviso "Function Search Path Mutable"
+-- del Security Advisor de Supabase). Solo usan funciones del sistema o con esquema escrito,
+-- así que con un search_path vacío funcionan igual y nadie puede colarles otra función.
+
+alter function public.attempts_per_day() set search_path = '';
+alter function public.max_groups_per_user() set search_path = '';
+alter function public.app_now() set search_path = '';
+alter function public.game_date_at(integer, timestamptz) set search_path = '';
+alter function public.game_date_end(integer, date) set search_path = '';
+alter function public.require_user() set search_path = '';
+alter function estadisticas.dia(timestamptz) set search_path = '';
 
 
 -- >>> games.sql

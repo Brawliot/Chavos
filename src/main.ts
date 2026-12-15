@@ -1,6 +1,7 @@
 import '@tabler/icons-webfont/dist/tabler-icons.min.css';
 import './styles.css';
 import { api } from './api';
+import { watchForUpdates } from './update';
 import { hasSession, setSession } from './session';
 import { errorView, loadingView, type Cleanup, type ScreenCtx } from './ui';
 import { renderHome } from './screens/home';
@@ -15,6 +16,7 @@ import { renderDev } from './screens/dev';
 import { renderHistory } from './screens/history';
 import { renderSettings } from './screens/settings';
 import { renderProfileEdit } from './screens/profile';
+import { renderLegalNotice, renderPrivacy } from './screens/legal';
 
 const app = document.getElementById('app')!;
 
@@ -31,6 +33,7 @@ type Screen = (root: HTMLElement, ctx: ScreenCtx, ...args: string[]) => Cleanup 
 //   #/grupo/<id>/historial   días anteriores
 //   #/ajustes                avisos, privacidad y borrar cuenta
 //   #/perfil                 cambiar nombre y color
+//   #/privacidad, #/aviso-legal   textos legales (también sin registro)
 //   #/dev[/<juego>]          zona de pruebas de juegos (solo en desarrollo)
 const ROUTES: [RegExp, Screen][] = [
   [/^\/crear$/, renderCreate],
@@ -41,6 +44,8 @@ const ROUTES: [RegExp, Screen][] = [
   [/^\/grupo\/([\w-]+)\/historial$/, renderHistory],
   [/^\/ajustes$/, renderSettings],
   [/^\/perfil$/, renderProfileEdit],
+  [/^\/privacidad$/, renderPrivacy],
+  [/^\/aviso-legal$/, renderLegalNotice],
   [/^\/grupo\/([\w-]+)$/, renderGroup],
   ...(import.meta.env.DEV ? ([[/^\/dev(?:\/([\w-]+))?$/, renderDev]] as [RegExp, Screen][]) : []),
   [/^\/?$/, renderHome],
@@ -59,7 +64,8 @@ async function route(): Promise<void> {
   const ctx: ScreenCtx = { alive: () => id === routeId, params: new URLSearchParams(query) };
 
   // Sin registro: primero el registro y luego a donde iba (por ejemplo, un enlace de invitación)
-  if (!hasSession() && !path.startsWith('/dev')) {
+  const publicPage = path.startsWith('/dev') || path === '/privacidad' || path === '/aviso-legal';
+  if (!hasSession() && !publicPage) {
     renderLogin(app, () => route());
     return;
   }
@@ -110,7 +116,5 @@ async function boot(): Promise<void> {
 
 void boot();
 
-// App instalable: el service worker solo en la versión publicada
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(console.error));
-}
+// App instalable y aviso de versión nueva (solo en la versión publicada)
+window.addEventListener('load', watchForUpdates);

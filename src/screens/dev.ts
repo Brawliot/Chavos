@@ -6,6 +6,7 @@ import { formatScore } from '../games/sdk';
 import { runGame } from '../games/stage';
 import { go } from '../router';
 import { testNotification } from '../push';
+import { showUpdateBannerForTest } from '../update';
 import { bindBack, esc, icon, topbar, type ScreenCtx } from '../ui';
 
 export function renderDev(root: HTMLElement, ctx: ScreenCtx, gameId?: string) {
@@ -32,6 +33,8 @@ export function renderDev(root: HTMLElement, ctx: ScreenCtx, gameId?: string) {
           <button class="btn btn-secondary" data-note="new">Juego nuevo</button>
           <button class="btn btn-secondary" data-note="over">Te han superado</button>
         </div>
+        <div class="section-title">Versión nueva</div>
+        <button class="btn btn-secondary" data-update>Enseñar el aviso de versión nueva</button>
       </main>`;
     bindBack(root);
     root.querySelectorAll<HTMLElement>('[data-note]').forEach((el) =>
@@ -41,6 +44,7 @@ export function renderDev(root: HTMLElement, ctx: ScreenCtx, gameId?: string) {
         else await testNotification('clase 2ºB', 'Alcoholibri te ha superado en Reflejos. ¿Revancha?', '/#/grupo/clase');
       }),
     );
+    root.querySelector('[data-update]')!.addEventListener('click', showUpdateBannerForTest);
     root.querySelectorAll<HTMLElement>('[data-game]').forEach((el) =>
       el.addEventListener('click', () => go(`/dev/${el.dataset.game}`)),
     );

@@ -354,8 +354,6 @@ input { font: inherit; }
 .login { min-height: 100dvh; display: flex; flex-direction: column; justify-content: center; }
 .login-hero { text-align: center; margin-bottom: 36px; }
 .login-hero p { color: var(--muted); margin: 6px 0 0; font-size: 16px; }
-.phone { display: flex; gap: 8px; }
-.phone select { width: 96px; flex-shrink: 0; padding: 0 10px; }
 
 .photo-row { display: flex; gap: 14px; align-items: flex-start; }
 .photo-pick {
@@ -631,3 +629,39 @@ code { background: var(--card); padding: 1px 6px; border-radius: 6px; font-size:
 /* ---------- Administrador ---------- */
 .pill-admin { background: var(--card-2); color: var(--gold); vertical-align: middle; }
 .member .kick-btn { color: #f7c1c1; background: #501313; flex: none; }
+
+/* ---------- Textos legales y casilla de edad ---------- */
+.legal { line-height: 1.55; font-size: 15px; color: var(--violet-light); }
+.legal h2 { margin: 4px 0; color: var(--text); }
+.legal h3 { margin: 22px 0 6px; font-size: 16px; color: var(--lime); }
+.legal p, .legal ul { margin: 0 0 8px; }
+.legal ul { padding-left: 20px; }
+.legal li { margin-bottom: 6px; }
+.legal a, .check a { color: var(--lime); }
+.legal .hint { text-align: left; }
+.check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: var(--muted); line-height: 1.45; cursor: pointer; }
+.check input { width: 22px; height: 22px; flex: none; margin: 0; accent-color: var(--lime); }
+
+/* ---------- Versión nueva ---------- */
+.update-banner {
+  position: fixed;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom) + 84px);
+  transform: translateX(-50%);
+  z-index: 70;
+  width: min(440px, calc(100% - 24px));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 10px 10px 14px;
+  border-radius: 18px;
+  background: var(--violet-light);
+  color: var(--violet-dark);
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+}
+.update-banner > span { flex: 1; }
+.update-banner > .ti { font-size: 20px; }
+.update-banner [data-reload] { background: var(--violet-dark); color: #fff; border-radius: 999px; padding: 8px 14px; font-weight: 700; }
+.update-banner .icon-btn { color: var(--violet-dark); }

@@ -116,7 +116,7 @@ export interface ChatMessage {
 export interface Api {
   /** Perfil de la sesión guardada en este móvil, o null si aún no se ha registrado */
   session(): Promise<Profile | null>;
-  register(phone: string, username: string): Promise<Profile>;
+  register(username: string): Promise<Profile>;
   updateProfile(username: string, color: number): Promise<Profile>;
   settings(): Promise<Settings>;
   updateSettings(s: Settings): Promise<void>;

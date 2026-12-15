@@ -48,10 +48,13 @@ export function renderSettings(root: HTMLElement, ctx: ScreenCtx) {
           <small class="error" data-error="push" style="display:block"></small>
 
           <div class="section-title">Privacidad</div>
-          <div class="card-list text-card">
-            <p>Guardamos tu número de teléfono, tu nombre de usuario, tus partidas y tus mensajes.</p>
-            <p>Tu número no lo ve nadie, ni siquiera la gente de tus grupos. Tu nombre, tus puntuaciones y tus mensajes solo los ven los miembros de tus grupos.</p>
-            <p>Si borras la cuenta se borra todo, y no se puede recuperar.</p>
+          <div class="card-list">
+            <button class="setting" data-action="privacy">
+              <div><b>Política de privacidad</b><small>Qué guardamos y quién lo ve</small></div>${icon('ti-chevron-right')}
+            </button>
+            <button class="setting" data-action="legal">
+              <div><b>Aviso legal</b><small>Normas de uso y contacto</small></div>${icon('ti-chevron-right')}
+            </button>
           </div>
 
           <div class="section-title">Cuenta</div>
@@ -122,6 +125,8 @@ export function renderSettings(root: HTMLElement, ctx: ScreenCtx) {
       const delBtn = root.querySelector<HTMLButtonElement>('[data-action="confirm-delete"]')!;
       const actions: Record<string, () => void> = {
         profile: () => go('/perfil?desde=ajustes'),
+        privacy: () => go('/privacidad?desde=ajustes'),
+        legal: () => go('/aviso-legal?desde=ajustes'),
         delete: open,
         cancel: close,
         'confirm-delete': async () => {

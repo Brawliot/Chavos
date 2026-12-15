@@ -3,6 +3,7 @@
 // Sin VITE_VAPID_PUBLIC_KEY (simulador) solo se pide el permiso: no hay servidor que los envíe.
 
 import { api } from './api';
+import { serviceWorkerUrl } from './update';
 
 const VAPID = import.meta.env.VITE_VAPID_PUBLIC_KEY as string | undefined;
 
@@ -36,7 +37,7 @@ export async function pushEnabledHere(): Promise<boolean> {
 async function registration(): Promise<ServiceWorkerRegistration> {
   // En desarrollo el service worker no se registra al arrancar: solo para los avisos
   if (!(await navigator.serviceWorker.getRegistration())) {
-    await navigator.serviceWorker.register(import.meta.env.DEV ? '/sw.js?dev' : '/sw.js');
+    await navigator.serviceWorker.register(serviceWorkerUrl());
   }
   return navigator.serviceWorker.ready;
 }

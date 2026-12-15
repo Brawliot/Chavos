@@ -19,7 +19,7 @@ Sin claves en `.env` usa un servidor simulado en el navegador (`?reset` borra lo
 - `src/screens/` pantallas · `src/api/` datos (`supabase.ts` real, `mock.ts` simulado)
 - `src/games/` minijuegos. Cómo añadir uno: [src/games/README.md](src/games/README.md)
 - `supabase/migrations/` base de datos y reglas · `supabase/functions/send-push/` envío de avisos
-- `supabase/cron.sql` tareas programadas (cambio de día y avisos)
+- `supabase/cron-dias.sql` cambio de día automático · `supabase/cron-avisos.sql` envío de avisos
 
 ## Comandos
 

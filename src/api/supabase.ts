@@ -88,14 +88,14 @@ export const supabaseApi: Api = {
     }
   },
 
-  async register(phone, username) {
+  async register(username) {
     if (!navigator.onLine) throw new ApiError('offline');
     // Cada móvil es una cuenta anónima. Si un intento anterior falló, se reutiliza.
     if (!(await userId())) {
       const { error } = await db.auth.signInAnonymously();
       if (error) throw toApiError(error);
     }
-    await rpc('create_profile', { p_username: username, p_phone: phone });
+    await rpc('create_profile', { p_username: username });
     const p = await rpc<MyProfile>('my_profile');
     return { id: p.id, username: p.username, color: p.color };
   },

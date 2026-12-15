@@ -112,7 +112,7 @@ language sql security definer set search_path = public as $$
 $$;
 
 -- Cierra días y crea el de hoy en todos los grupos que lo necesiten.
--- Lo llama pg_cron cada pocos minutos (supabase/cron.sql) para que los avisos de juego nuevo
+-- Lo llama pg_cron cada pocos minutos (supabase/cron-dias.sql) para que los avisos de juego nuevo
 -- salgan a su hora aunque nadie abra la app.
 create function public.roll_days() returns integer
 language plpgsql security definer set search_path = public as $$

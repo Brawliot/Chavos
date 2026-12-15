@@ -1,8 +1,8 @@
 // Envía los avisos pendientes de la tabla notifications a los móviles suscritos.
-// La llama pg_cron cada minuto (supabase/cron.sql). Se despliega con:
+// La llama pg_cron cada minuto (supabase/cron-avisos.sql). Se despliega con:
 //   supabase functions deploy send-push --no-verify-jwt
 // Variables (supabase secrets set ...):
-//   PUSH_SECRET          contraseña larga inventada; la misma que en cron.sql
+//   PUSH_SECRET          contraseña larga inventada; la misma que en cron-avisos.sql
 //   VAPID_PUBLIC_KEY     de "npm run push:keys" (también va en VITE_VAPID_PUBLIC_KEY)
 //   VAPID_PRIVATE_KEY    de "npm run push:keys" (solo aquí, nunca en la app)
 //   VAPID_SUBJECT        mailto:tu-correo

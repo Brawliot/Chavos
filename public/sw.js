@@ -2,9 +2,11 @@
 // Páginas: primero la red y, si falla, la copia guardada. Archivos con huella (assets/): de la copia.
 // Nunca guarda llamadas al servidor de datos.
 
-const CACHE = 'chavales-v2';
-// En desarrollo (sw.js?dev) solo sirve para los avisos: no guarda copias
-const DEV = new URL(self.location.href).searchParams.has('dev');
+// sw.js?v=<versión>: cada versión publicada tiene su copia; al activarse se borran las anteriores.
+// En desarrollo (sw.js?dev) solo sirve para los avisos: no guarda copias.
+const PARAMS = new URL(self.location.href).searchParams;
+const DEV = PARAMS.has('dev');
+const CACHE = 'chavales-' + (PARAMS.get('v') || 'v2');
 const SHELL = ['/', '/manifest.webmanifest', '/icon.svg', '/icon-192.png'];
 
 self.addEventListener('install', (event) => {
