@@ -2,39 +2,7 @@ import { api, errorText, type ChangeHour, type GameMode } from '../api';
 import { CHANGE_HOURS, GROUP_COLORS } from '../constants';
 import { GAMES } from '../games/registry';
 import { go } from '../router';
-import { bindBack, busy, esc, icon, toast, topbar } from '../ui';
-
-// Recorta la foto en cuadrado y la reduce a 256 px para no llenar el almacenamiento
-function shrinkPhoto(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    const url = URL.createObjectURL(file);
-    img.onload = () => {
-      const size = 256;
-      const side = Math.min(img.width, img.height);
-      const canvas = document.createElement('canvas');
-      canvas.width = canvas.height = size;
-      canvas.getContext('2d')!.drawImage(
-        img,
-        (img.width - side) / 2,
-        (img.height - side) / 2,
-        side,
-        side,
-        0,
-        0,
-        size,
-        size,
-      );
-      URL.revokeObjectURL(url);
-      resolve(canvas.toDataURL('image/jpeg', 0.8));
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error('imagen no válida'));
-    };
-    img.src = url;
-  });
-}
+import { bindBack, busy, esc, icon, shrinkPhoto, toast, topbar } from '../ui';
 
 export function renderCreate(root: HTMLElement): void {
   // Desde aquí se crea el grupo y se pasa directamente a invitar
@@ -57,7 +25,7 @@ export function renderCreate(root: HTMLElement): void {
             <label class="field" style="margin:0">
               <span>Nombre del grupo</span>
               <input name="name" maxlength="30" placeholder="los del pueblo" autocomplete="off" />
-              <small class="error" data-error="name"></small>
+              <small class="error" role="alert" data-error="name"></small>
             </label>
           </div>
         </div>
@@ -93,7 +61,7 @@ export function renderCreate(root: HTMLElement): void {
                 `<button type="button" class="game-pick" data-game="${g.id}"><span style="background:${g.color}">${icon(g.icon)}</span>${esc(g.name)}</button>`,
             ).join('')}
           </div>
-          <small class="error" data-error="game"></small>
+          <small class="error" role="alert" data-error="game"></small>
         </div>
 
         <div class="field">
@@ -106,7 +74,7 @@ export function renderCreate(root: HTMLElement): void {
           </div>
         </div>
 
-        <small class="error" data-error="form"></small>
+        <small class="error" role="alert" data-error="form"></small>
         <button class="btn btn-primary" type="submit">Crear grupo</button>
       </form>
     </main>`;
@@ -181,7 +149,7 @@ export function renderCreate(root: HTMLElement): void {
     fileInput.value = '';
     if (!file) return;
     try {
-      photo = await shrinkPhoto(file);
+      photo = await shrinkPhoto(file, 256);
       paint();
     } catch {
       toast('No se ha podido abrir esa imagen');

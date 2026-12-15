@@ -11,7 +11,7 @@ function toggle(key: keyof Settings, label: string, hint: string, on: boolean, d
   return `
     <label class="setting">
       <div><b>${esc(label)}</b><small>${esc(hint)}</small></div>
-      <input type="checkbox" class="switch" data-setting="${key}" ${on ? 'checked' : ''} ${disabled ? 'disabled' : ''} />
+      <input type="checkbox" role="switch" class="switch" data-setting="${key}" ${on ? 'checked' : ''} ${disabled ? 'disabled' : ''} />
     </label>`;
 }
 
@@ -45,7 +45,7 @@ export function renderSettings(root: HTMLElement, ctx: ScreenCtx) {
             ${toggle('notifyOvertaken', 'Te han superado', 'Cuando alguien te adelanta en el ranking de hoy', settings.notifyOvertaken && here, !canPush)}
           </div>
           ${note ? `<p class="hint" style="text-align:left">${icon('ti-info-circle')} ${esc(note)}</p>` : ''}
-          <small class="error" data-error="push" style="display:block"></small>
+          <small class="error" role="alert" data-error="push" style="display:block"></small>
 
           <div class="section-title">Privacidad</div>
           <div class="card-list">
@@ -74,7 +74,7 @@ export function renderSettings(root: HTMLElement, ctx: ScreenCtx) {
             <p class="sheet-text">Saldrás de todos tus grupos y se borrarán tus gemas, partidas y mensajes. No se puede deshacer.</p>
             <button class="btn btn-danger" data-action="confirm-delete">Borrar mi cuenta</button>
             <button class="btn btn-secondary" data-action="cancel" style="margin-top:10px">Cancelar</button>
-            <small class="error" data-error="delete" style="display:block;margin-top:10px"></small>
+            <small class="error" role="alert" data-error="delete" style="display:block;margin-top:10px"></small>
           </div>
         </div>`;
       bindBack(root);

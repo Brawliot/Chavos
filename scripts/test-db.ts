@@ -379,6 +379,18 @@ async function main(): Promise<void> {
   await rpc('dani', 'update_profile', ['dani_2', 5]);
   const prof = await rpc<any>('dani', 'my_profile');
   check('perfil actualizado', prof.username === 'dani_2' && prof.color === 5 && prof.notify_new_game === true, prof);
+  const PIC = 'data:image/jpeg;base64,' + 'A'.repeat(100);
+  check('foto que no es imagen', await fails('ana', 'update_photo', ['javascript:alert(1)'], 'check'));
+  check('foto demasiado grande', await fails('ana', 'update_photo', ['data:image/jpeg;base64,' + 'A'.repeat(50000)], 'check'));
+  await rpc('ana', 'update_photo', [PIC]);
+  check('mi perfil trae la foto', (await rpc<any>('ana', 'my_profile')).photo === PIC);
+  s = await rpc<any>('bea', 'group_state', [h]);
+  check('los demás ven la foto', s.members.find((m: any) => m.id === USERS.ana)?.photo === PIC);
+  check('sin foto sale null', s.members.find((m: any) => m.id === USERS.bea)?.photo === null);
+  const mine = await rpc<any[]>('bea', 'my_groups');
+  check('también en la lista de grupos', mine.some((g: any) => g.members.some((m: any) => m.photo === PIC)));
+  await rpc('ana', 'update_photo', [null]);
+  check('quitar la foto', (await rpc<any>('ana', 'my_profile')).photo === null);
   check('suscripción con dirección rara', await fails('dani', 'save_push_subscription', ['http://x', 'k', 'a'], 'invalid_subscription'));
   await rpc('dani', 'save_push_subscription', ['https://push.example/abc', 'k', 'a']);
   const solo = await rpc<string>('dani', 'create_group', ['solo dani', 0, null, 'random', null, 0]);

@@ -32,8 +32,8 @@ function header(g: GroupState): string {
         <button class="icon-btn" data-action="history" aria-label="Historial">${icon('ti-history')}</button>
       </div>
       <div class="group-stats">
-        <span class="pill pill-gems" title="Tus gemas">${self.gems} ${icon('ti-diamond')}</span>
-        <span class="pill pill-rank" title="Tu puesto">#${self.rank} ${icon('ti-trophy')}</span>
+        <span class="pill pill-gems" title="Tus gemas"><span class="sr-only">Tus gemas: </span>${self.gems} ${icon('ti-diamond')}</span>
+        <span class="pill pill-rank" title="Tu puesto"><span class="sr-only">Tu puesto: </span>#${self.rank} ${icon('ti-trophy')}</span>
       </div>
     </header>`;
 }
@@ -166,7 +166,7 @@ function messageHtml(m: ChatMessage, byId: Map<string, Member>, prev?: ChatMessa
   const body = m.deleted ? `<i class="deleted">${icon('ti-ban')} Mensaje eliminado</i>` : esc(m.body);
   if (m.userId === me().id) {
     const del = m.deleted ? '' : `<button class="msg-delete" data-delete="${m.id}">${icon('ti-trash')} Borrar</button>`;
-    return `${sep}<div class="msg mine" data-id="${m.id}">${del}<div class="bubble" ${m.deleted ? '' : 'data-mine tabindex="0"'}>${body}${time}</div></div>`;
+    return `${sep}<div class="msg mine" data-id="${m.id}">${del}<div class="bubble" ${m.deleted ? '' : 'data-mine tabindex="0" role="button" aria-label="Tu mensaje. Pulsa para ver la opción de borrar"'}>${body}${time}</div></div>`;
   }
   const p = byId.get(m.userId) ?? { username: 'Ex miembro', color: 0 };
   return `${sep}<div class="msg" data-id="${m.id}">${avatar(p, 28)}<div class="bubble"><small>${esc(p.username)}</small>${body}${time}</div></div>`;
@@ -289,6 +289,14 @@ export function renderGroup(root: HTMLElement, ctx: ScreenCtx, id: string) {
         bubble?.parentElement?.classList.toggle('selected');
       });
 
+      chat.addEventListener('keydown', (e) => {
+        const bubble = (e.target as HTMLElement).closest<HTMLElement>('[data-mine]');
+        if (!bubble || (e.key !== 'Enter' && e.key !== ' ')) return;
+        e.preventDefault();
+        bubble.click();
+        bubble.parentElement?.querySelector<HTMLElement>('[data-delete]')?.focus();
+      });
+
       const form = root.querySelector<HTMLFormElement>('[data-composer]')!;
       const input = form.querySelector<HTMLInputElement>('input')!;
       form.addEventListener('submit', async (e) => {
@@ -307,13 +315,21 @@ export function renderGroup(root: HTMLElement, ctx: ScreenCtx, id: string) {
 
       // Aviso de intentos
       const sheet = root.querySelector<HTMLElement>('[data-sheet]')!;
+      let returnFocus: HTMLElement | null = null;
       const openSheet = () => {
+        returnFocus = document.activeElement as HTMLElement | null;
         sheet.hidden = false;
-        requestAnimationFrame(() => sheet.classList.add('open'));
+        requestAnimationFrame(() => {
+          sheet.classList.add('open');
+          (sheet.querySelector<HTMLElement>('.btn') ?? sheet.querySelector<HTMLElement>('button'))?.focus();
+        });
       };
       const closeSheet = () => {
         sheet.classList.remove('open');
-        setTimeout(() => (sheet.hidden = true), 200);
+        setTimeout(() => {
+          sheet.hidden = true;
+          returnFocus?.focus();
+        }, 200);
       };
       sheet.addEventListener('click', (e) => {
         if (e.target === sheet) closeSheet();

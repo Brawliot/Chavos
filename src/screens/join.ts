@@ -20,7 +20,7 @@ function previewHtml(g: GroupPreview): string {
       <div class="stack" style="justify-content:center;margin-top:14px">${g.members.map((m) => avatar(m, 34)).join('')}</div>
       <div style="color:var(--muted);font-size:14px;margin-top:6px">${g.memberCount} ${g.memberCount === 1 ? 'miembro' : 'miembros'}</div>
     </div>
-    <small class="error" data-error="join" style="display:block;text-align:center;margin-top:12px"></small>
+    <small class="error" role="alert" data-error="join" style="display:block;text-align:center;margin-top:12px"></small>
     ${
       g.isMember
         ? `<p class="hint" style="margin-top:20px">Ya estás en este grupo</p>
@@ -68,7 +68,7 @@ function renderCodeForm(root: HTMLElement, code = '', error = ''): void {
         <label class="field">
           <span>Código o enlace</span>
           <input name="code" class="code-input" placeholder="ABC123" autocomplete="off" autocapitalize="characters" value="${esc(code)}" />
-          <small class="error" data-error="code">${esc(error)}</small>
+          <small class="error" role="alert" data-error="code">${esc(error)}</small>
         </label>
         <button class="btn btn-primary" type="submit">Buscar grupo</button>
       </form>

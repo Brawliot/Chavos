@@ -18,9 +18,35 @@ export function initialsOf(name: string): string {
   return letters.toUpperCase();
 }
 
-export function avatar(p: { username: string; color: number }, size: number, extra = ''): string {
+/** Foto de perfil o, si no tiene, sus iniciales sobre su color */
+export function avatar(p: { username: string; color: number; photo?: string | null }, size: number, extra = ''): string {
   const [bg, fg] = AVATAR_COLORS[p.color % AVATAR_COLORS.length];
-  return `<div class="avatar ${extra}" title="${esc(p.username)}" style="width:${size}px;height:${size}px;font-size:${Math.round(size / 2.8)}px;background:${bg};color:${fg}">${esc(initialsOf(p.username))}</div>`;
+  const inner = p.photo && p.photo.startsWith('data:image/') ? `<img src="${esc(p.photo)}" alt="" />` : esc(initialsOf(p.username));
+  return `<div class="avatar ${extra}" aria-hidden="true" title="${esc(p.username)}" style="width:${size}px;height:${size}px;font-size:${Math.round(size / 2.8)}px;background:${bg};color:${fg}">${inner}</div>`;
+}
+
+/** Recorta una foto en cuadrado y la reduce a size px (JPEG) para que ocupe poco */
+export function shrinkPhoto(file: File, size: number, quality = 0.8): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const side = Math.min(img.width, img.height);
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = size;
+      const c = canvas.getContext('2d')!;
+      c.fillStyle = '#fff'; // las PNG transparentes no quedan negras
+      c.fillRect(0, 0, size, size);
+      c.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size);
+      URL.revokeObjectURL(url);
+      resolve(canvas.toDataURL('image/jpeg', quality));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('imagen no válida'));
+    };
+    img.src = url;
+  });
 }
 
 /** Foto del grupo o, si no tiene, sus iniciales sobre su color */
@@ -29,7 +55,7 @@ export function groupBadge(g: { name: string; color: number; photo: string | nul
   const inner = g.photo && g.photo.startsWith('data:image/')
     ? `<img src="${esc(g.photo)}" alt="" />`
     : esc(g.name.trim().slice(0, 2).toUpperCase());
-  return `<div class="group-badge" style="width:${size}px;height:${size}px;font-size:${Math.round(size / 2.6)}px;background:${bg};color:${fg}">${inner}</div>`;
+  return `<div class="group-badge" aria-hidden="true" style="width:${size}px;height:${size}px;font-size:${Math.round(size / 2.6)}px;background:${bg};color:${fg}">${inner}</div>`;
 }
 
 export function toast(text: string): void {

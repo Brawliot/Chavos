@@ -28,6 +28,7 @@ export function renderPrivacy(root: HTMLElement, ctx: ScreenCtx): void {
       <h3>Qué datos guardamos</h3>
       <ul>
         <li><b>Tu nombre de usuario y el color de tu avatar.</b> Es lo único que pedimos para registrarte.</li>
+        <li><b>Tu foto de perfil, si decides poner una.</b> La ven los miembros de tus grupos y la puedes quitar cuando quieras.</li>
         <li><b>Tus grupos, partidas, puntuaciones y gemas.</b></li>
         <li><b>Los mensajes que escribes en el chat de tus grupos.</b></li>
         <li><b>Si activas los avisos:</b> la dirección técnica que da tu navegador para poder enviarte avisos, y tus preferencias de avisos.</li>

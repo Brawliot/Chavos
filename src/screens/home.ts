@@ -36,8 +36,8 @@ function groupCard(g: GroupSummary): string {
             </div>
           </div>
           <div class="group-pills">
-            <span class="pill pill-streak" title="Racha">${g.streak} ${icon('ti-flame')}</span>
-            <span class="pill pill-rank ${rankClass(rank)}" title="Tu puesto">#${rank} ${icon('ti-trophy')}</span>
+            <span class="pill pill-streak" title="Racha"><span class="sr-only">Racha: </span>${g.streak} ${icon('ti-flame')}</span>
+            <span class="pill pill-rank ${rankClass(rank)}" title="Tu puesto"><span class="sr-only">Tu puesto: </span>#${rank} ${icon('ti-trophy')}</span>
           </div>
         </div>
       </div>
@@ -105,8 +105,8 @@ export function renderHome(root: HTMLElement, ctx: ScreenCtx) {
         <main>${tab === 'groups' ? groupsView(shown) : profileView(shown)}</main>
         <nav class="bottombar">
           <div class="tabbar">
-            <button class="${tab === 'groups' ? 'on' : ''}" data-tab="groups" aria-label="Grupos">${icon('ti-users-group')}</button>
-            <button class="${tab === 'profile' ? 'on' : ''}" data-tab="profile" aria-label="Perfil">${icon('ti-user-circle')}</button>
+            <button class="${tab === 'groups' ? 'on' : ''}" data-tab="groups" aria-label="Grupos" ${tab === 'groups' ? 'aria-current="page"' : ''}>${icon('ti-users-group')}</button>
+            <button class="${tab === 'profile' ? 'on' : ''}" data-tab="profile" aria-label="Perfil" ${tab === 'profile' ? 'aria-current="page"' : ''}>${icon('ti-user-circle')}</button>
           </div>
         </nav>`;
 

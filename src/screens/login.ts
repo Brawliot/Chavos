@@ -21,14 +21,14 @@ export function renderLogin(root: HTMLElement, onDone: () => void): void {
         <label class="field">
           <span>Nombre de usuario</span>
           <input name="username" autocomplete="nickname" placeholder="alcoholibri" maxlength="20" />
-          <small class="error" data-error="username"></small>
+          <small class="error" role="alert" data-error="username"></small>
         </label>
         <label class="check">
           <input type="checkbox" name="age" />
           <span>Tengo ${LEGAL.minAge} años o más y acepto la <a href="#/privacidad">política de privacidad</a> y el <a href="#/aviso-legal">aviso legal</a>.</span>
         </label>
-        <small class="error" data-error="age"></small>
-        <small class="error" data-error="form"></small>
+        <small class="error" role="alert" data-error="age"></small>
+        <small class="error" role="alert" data-error="form"></small>
         <button class="btn btn-primary" type="submit">Entrar ${icon('ti-arrow-right')}</button>
         <p class="hint">Solo te pedimos un nombre. Lo verán los miembros de tus grupos.</p>
       </form>

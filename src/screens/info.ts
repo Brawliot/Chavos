@@ -84,12 +84,12 @@ export function renderInfo(root: HTMLElement, ctx: ScreenCtx, id: string) {
         </main>
 
         <div class="sheet-backdrop" data-sheet hidden>
-          <div class="sheet" role="alertdialog" aria-labelledby="sheet-title">
+          <div class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="sheet-title">
             <div class="sheet-title" id="sheet-title" style="margin-top:0" data-sheet-title></div>
             <p class="sheet-text" data-sheet-text></p>
             <button class="btn btn-danger" data-action="confirm"></button>
             <button class="btn btn-secondary" data-action="cancel" style="margin-top:10px">Cancelar</button>
-            <small class="error" data-error style="display:block;margin-top:10px"></small>
+            <small class="error" role="alert" data-error style="display:block;margin-top:10px"></small>
           </div>
         </div>`;
       bindBack(root);
@@ -105,13 +105,25 @@ export function renderInfo(root: HTMLElement, ctx: ScreenCtx, id: string) {
         confirmBtn.textContent = button;
         errorEl.textContent = '';
         onConfirm = action;
+        returnFocus = document.activeElement as HTMLElement | null;
         sheet.hidden = false;
-        requestAnimationFrame(() => sheet.classList.add('open'));
+        requestAnimationFrame(() => {
+          sheet.classList.add('open');
+          confirmBtn.focus();
+        });
       };
+      let returnFocus: HTMLElement | null = null;
       const close = () => {
         sheet.classList.remove('open');
-        setTimeout(() => (sheet.hidden = true), 200);
+        setTimeout(() => {
+          sheet.hidden = true;
+          if (returnFocus?.isConnected) returnFocus.focus();
+        }, 200);
       };
+      const onKey = (e: KeyboardEvent) => {
+        if (e.key === 'Escape' && !sheet.hidden) close();
+      };
+      document.addEventListener('keydown', onKey);
       sheet.addEventListener('click', (e) => {
         if (e.target === sheet) close();
       });
@@ -171,6 +183,8 @@ export function renderInfo(root: HTMLElement, ctx: ScreenCtx, id: string) {
           }
         }),
       );
+
+      return () => document.removeEventListener('keydown', onKey);
     },
     shell,
   );

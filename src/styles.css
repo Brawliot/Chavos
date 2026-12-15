@@ -5,7 +5,7 @@
   --line: #2e2a55;
   --text: #ffffff;
   --muted: #afa9ec;
-  --faint: #7f77dd;
+  --faint: #948de8; /* contraste 4.5:1 también sobre las tarjetas */
   --lime: #c6f432;
   --lime-dark: #173404;
   --pink: #ff5c8a;
@@ -665,3 +665,25 @@ code { background: var(--card); padding: 1px 6px; border-radius: 6px; font-size:
 .update-banner > .ti { font-size: 20px; }
 .update-banner [data-reload] { background: var(--violet-dark); color: #fff; border-radius: 999px; padding: 8px 14px; font-weight: 700; }
 .update-banner .icon-btn { color: var(--violet-dark); }
+
+/* ---------- Foto de perfil ---------- */
+.avatar { overflow: hidden; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo-actions { display: flex; justify-content: center; gap: 18px; margin: 10px 0 4px; }
+.photo-actions .link-btn { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; margin: 0; }
+.photo-actions [hidden] { display: none; }
+
+/* ---------- Accesibilidad ---------- */
+/* Foco visible al usar teclado (no al tocar) */
+:focus-visible { outline: 3px solid var(--lime); outline-offset: 2px; }
+.field input:focus-visible, .field select:focus-visible, .composer input:focus-visible { outline: none; }
+/* Si el móvil pide menos movimiento, sin animaciones */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+/* Botones de icono: al menos 44 px para el dedo */
+.icon-btn { min-width: 44px; min-height: 44px; align-items: center; justify-content: center; }
+.icon-btn.small { min-width: 32px; min-height: 32px; }
+.tabbar button { height: 46px; }
+/* Texto solo para lectores de pantalla */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

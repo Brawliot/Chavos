@@ -8,12 +8,15 @@ export interface Profile {
   id: string;
   username: string;
   color: number;
+  /** Foto de perfil (data:image/jpeg, 128 px) o null: entonces se ven sus iniciales */
+  photo: string | null;
 }
 
 export interface Member {
   id: string;
   username: string;
   color: number;
+  photo: string | null;
   gems: number; // acumuladas de días cerrados
   rank: number; // puesto por gemas (empates comparten puesto)
 }
@@ -41,7 +44,7 @@ export interface GroupState extends GroupSummary {
   /** Quien administra el grupo (puede echar gente). null solo un instante si se fue */
   adminId: string | null;
   /** Expulsados: solo llegan si tú eres el administrador */
-  banned: Pick<Member, 'id' | 'username' | 'color'>[];
+  banned: Pick<Member, 'id' | 'username' | 'color' | 'photo'>[];
   changeHour: ChangeHour;
   day: number;
   endsAt: string; // ISO
@@ -86,7 +89,7 @@ export interface GroupPreview {
   /** Te echaron de este grupo: no puedes volver salvo que el administrador te readmita */
   isBanned: boolean;
   memberCount: number;
-  members: Pick<Member, 'id' | 'username' | 'color'>[];
+  members: Pick<Member, 'id' | 'username' | 'color' | 'photo'>[];
 }
 
 export interface NewGroup {
@@ -117,7 +120,8 @@ export interface Api {
   /** Perfil de la sesión guardada en este móvil, o null si aún no se ha registrado */
   session(): Promise<Profile | null>;
   register(username: string): Promise<Profile>;
-  updateProfile(username: string, color: number): Promise<Profile>;
+  /** photo: undefined la deja como está; null la quita */
+  updateProfile(username: string, color: number, photo?: string | null): Promise<Profile>;
   settings(): Promise<Settings>;
   updateSettings(s: Settings): Promise<void>;
   savePush(keys: PushKeys): Promise<void>;

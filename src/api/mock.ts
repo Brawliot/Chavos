@@ -32,6 +32,7 @@ const VERSION = 6;
 interface MockUser {
   id: string;
   username: string;
+  photo?: string | null;
   color: number;
 }
 interface MockAttempt {
@@ -308,7 +309,7 @@ async function net(): Promise<void> {
 // ---------- Utilidades ----------
 
 function user(id: string): MockUser {
-  return state.users.find((u) => u.id === id) ?? { id, username: '?', color: 0 };
+  return state.users.find((u) => u.id === id) ?? { id, username: '?', color: 0, photo: null };
 }
 
 function requireProfile(): void {
@@ -329,7 +330,7 @@ function membersOf(g: MockGroup): Member[] {
   return rankByGems(
     g.members.map((m) => {
       const u = user(m.userId);
-      return { id: u.id, username: u.username, color: u.color, gems: m.gems };
+      return { id: u.id, username: u.username, color: u.color, photo: u.photo ?? null, gems: m.gems };
     }),
   );
 }
@@ -376,7 +377,7 @@ export const mockApi: Api = {
   async session(): Promise<Profile | null> {
     if (!state.registered) return null;
     const u = user(ME);
-    return { id: u.id, username: u.username, color: u.color };
+    return { id: u.id, username: u.username, color: u.color, photo: u.photo ?? null };
   },
 
   async register(username) {
@@ -388,10 +389,10 @@ export const mockApi: Api = {
     me.color = Math.floor(Math.random() * 7);
     state.registered = true;
     save();
-    return { id: me.id, username: me.username, color: me.color };
+    return { id: me.id, username: me.username, color: me.color, photo: me.photo ?? null };
   },
 
-  async updateProfile(username, color) {
+  async updateProfile(username, color, photo) {
     await net();
     requireProfile();
     const name = username.trim();
@@ -400,8 +401,9 @@ export const mockApi: Api = {
     const me = user(ME);
     me.username = name;
     me.color = color;
+    if (photo !== undefined) me.photo = photo;
     save();
-    return { id: me.id, username: me.username, color: me.color };
+    return { id: me.id, username: me.username, color: me.color, photo: me.photo ?? null };
   },
 
   async settings() {
@@ -456,7 +458,7 @@ export const mockApi: Api = {
       adminId: g.createdBy,
       banned: g.createdBy === ME ? g.bans.map((id) => {
         const u = user(id);
-        return { id: u.id, username: u.username, color: u.color };
+        return { id: u.id, username: u.username, color: u.color, photo: u.photo ?? null };
       }) : [],
       changeHour: g.changeHour,
       day: g.day,
@@ -523,7 +525,7 @@ export const mockApi: Api = {
       memberCount: g.members.length,
       members: g.members.slice(0, 8).map((m) => {
         const u = user(m.userId);
-        return { id: u.id, username: u.username, color: u.color };
+        return { id: u.id, username: u.username, color: u.color, photo: u.photo ?? null };
       }),
     };
     return result;

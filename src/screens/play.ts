@@ -53,7 +53,7 @@ export function renderPlay(root: HTMLElement, ctx: ScreenCtx, id: string) {
             ? '<p class="hint">La prueba no cuenta para el ranking.</p>'
             : '<p class="hint">Si sales a mitad de partida, el intento se gasta.</p>'
         }
-        <small class="error" data-error style="display:block;text-align:center">${blocked ? esc(blocked) : ''}</small>
+        <small class="error" role="alert" data-error style="display:block;text-align:center">${blocked ? esc(blocked) : ''}</small>
         ${
           blocked
             ? `<button class="btn btn-secondary" data-back="${back}">Volver al grupo</button>`

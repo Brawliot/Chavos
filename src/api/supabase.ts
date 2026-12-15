@@ -80,7 +80,7 @@ export const supabaseApi: Api = {
     if (!(await userId())) return null;
     try {
       const p = await rpc<MyProfile>('my_profile');
-      return { id: p.id, username: p.username, color: p.color };
+      return { id: p.id, username: p.username, color: p.color, photo: p.photo ?? null };
     } catch (e) {
       // Sesión abierta pero sin perfil (el registro se quedó a medias): toca registrarse
       if (e instanceof ApiError && (e.code === 'no_profile' || e.code === 'not_authenticated')) return null;
@@ -97,13 +97,14 @@ export const supabaseApi: Api = {
     }
     await rpc('create_profile', { p_username: username });
     const p = await rpc<MyProfile>('my_profile');
-    return { id: p.id, username: p.username, color: p.color };
+    return { id: p.id, username: p.username, color: p.color, photo: p.photo ?? null };
   },
 
-  async updateProfile(username, color) {
+  async updateProfile(username, color, photo) {
     await rpc('update_profile', { p_username: username, p_color: color });
+    if (photo !== undefined) await rpc('update_photo', { p_photo: photo });
     const p = await rpc<MyProfile>('my_profile');
-    return { id: p.id, username: p.username, color: p.color };
+    return { id: p.id, username: p.username, color: p.color, photo: p.photo ?? null };
   },
 
   async settings() {
